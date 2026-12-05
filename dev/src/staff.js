@@ -14,7 +14,8 @@ function ledgers(d, hand) {
   }
   return out;
 }
-function fixedLayer(vbW) {
+function fixedLayer(vbW, ts, o) {
+  ts = ts || 4; o = o || {};
   var s = '', i;
   for (i = 0; i < 5; i++) {
     s += '<line class="sl" x1="6" x2="' + (vbW - 6) + '" y1="' + (ST.T + i * 14) + '" y2="' + (ST.T + i * 14) + '"/>';
@@ -24,26 +25,27 @@ function fixedLayer(vbW) {
   s += '<path class="brace" d="M2 ' + ST.T + ' Q-6 ' + (ST.T + 60) + ' 2 ' + ((ST.T + ST.B + 56) / 2) + ' Q-6 ' + (ST.B + 20) + ' 2 ' + (ST.B + 56) + '"/>';
   s += '<g transform="translate(16 ' + ST.T + ')"><path class="clef" d="' + TREBLE_CLEF + '"/></g>';
   s += '<g transform="translate(18 ' + ST.B + ')"><circle class="clefdot" cx="14" cy="14" r="5.5"/><path class="clef" d="M9 14 C 9 2 36 2 36 24 C 36 38 22 50 6 58"/><circle class="clefdot" cx="42" cy="7" r="2.6"/><circle class="clefdot" cx="42" cy="21" r="2.6"/></g>';
-  s += '<text class="ts" x="92" y="' + (ST.T + 25) + '" text-anchor="middle">4</text><text class="ts" x="92" y="' + (ST.T + 53) + '" text-anchor="middle">4</text>';
-  s += '<text class="ts" x="92" y="' + (ST.B + 25) + '" text-anchor="middle">4</text><text class="ts" x="92" y="' + (ST.B + 53) + '" text-anchor="middle">4</text>';
+  s += '<text class="ts" x="92" y="' + (ST.T + 25) + '" text-anchor="middle">' + ts + '</text><text class="ts" x="92" y="' + (ST.T + 53) + '" text-anchor="middle">4</text>';
+  s += '<text class="ts" x="92" y="' + (ST.B + 25) + '" text-anchor="middle">' + ts + '</text><text class="ts" x="92" y="' + (ST.B + 53) + '" text-anchor="middle">4</text>';
   return s;
 }
 /* one note, drawn relative to (0,0)= note centre */
 function noteMarkup(midi, hand, o) {
   o = o || {};
   var d = dia(midi), dur = o.dur || 1, y = yFor(d, hand), s = '';
-  var mid = hand === 'L' ? 22 : 34, up = d < mid, whole = dur >= 4, half = dur === 2;
+  var mid = hand === 'L' ? 22 : 34, up = d < mid, whole = dur >= 4, half = dur === 2 || dur === 3;
   ledgers(d, hand).forEach(function (ld) { s += '<line class="ledger" x1="-17" x2="17" y1="' + (yFor(ld, hand) - y) + '" y2="' + (yFor(ld, hand) - y) + '"/>'; });
   var inner = '';
   if (!o.ghost) inner += '<circle class="halo" r="20"/>';
   if (!whole) inner += '<line class="stem" x1="' + (up ? 9.4 : -9.4) + '" x2="' + (up ? 9.4 : -9.4) + '" y1="' + (up ? -2 : 2) + '" y2="' + (up ? -42 : 42) + '"/>';
   inner += '<ellipse class="head ' + (half || whole ? 'hollow' : 'solid') + '" rx="' + (whole ? 12.5 : 10.5) + '" ry="' + (whole ? 8.5 : 7.5) + '" transform="rotate(' + (whole ? 0 : -20) + ')"/>';
+  if (dur === 3) inner += '<circle class="ndot" cx="' + 19 + '" cy="' + (-1) + '" r="3.2"/>';
   if (NOTE_ACC[midi % 12]) inner += '<text class="acc" x="-24" y="6">♯</text>';
   if (!o.ghost) inner += '<text class="nm" y="4" text-anchor="middle">' + NOTE_LET[midi % 12] + '</text>';
   var chipY, pawY;
   if (hand === 'L') { chipY = (!up && !whole) ? 56 : 24; pawY = chipY + 26; } else { chipY = (up && !whole) ? -56 : -24; pawY = chipY - 27; }
-  if (!o.ghost && o.finger) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + o.finger + '</text></g>';
-  if (!o.ghost) inner += '<g class="paw" transform="translate(0 ' + pawY + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
+  if (!o.ghost && o.finger && !o.nochip) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + o.finger + '</text></g>';
+  if (!o.ghost && !o.nochip) inner += '<g class="paw" transform="translate(0 ' + pawY + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
   return '<g transform="translate(0 ' + y + ')">' + s + '<g class="bnc">' + inner + '</g></g>';
 }
 
@@ -60,7 +62,7 @@ Staff.prototype.resize = function () {
   this.vbW = Math.max(560, Math.round(w / h * ST.VH));
   this.svg.setAttribute('viewBox', '0 0 ' + this.vbW + ' ' + ST.VH);
   this.clip.setAttribute('width', this.vbW);
-  this.fixed.innerHTML = fixedLayer(this.vbW);
+  this.fixed.innerHTML = fixedLayer(this.vbW, this.ts);
   this.anchor = Math.min(ST.CLEF + this.vbW * 0.2, 260);
   this.scrollTo(this.cur, true);
 };

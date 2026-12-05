@@ -17,14 +17,14 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
   save: function () {
     try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { if (this.ok) { this.ok = false; App.toast('Progress cannot be saved in this browser, but you can keep playing!'); } }
   },
-  reset: function () { this.d.stars = {}; this.d.cats = ['caty']; this.save(); }
+  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
 };
 function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
@@ -109,7 +109,7 @@ var Mic = {
     this.paint(out.rms, out.live, now);
     for (var i = 0; i < out.events.length; i++) {
       var ev = out.events[i];
-      if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic'); }
+      if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
       else if (ev.type === 'dyad') App.dyad(ev);
     }
   },
@@ -206,6 +206,7 @@ function addPeekers(screen) {
     choir: [['bottom', '4%', 'pudding', 3]]
   }[screen] || [];
   if (reduceMotion()) return;
+  if (screen === 'play' && window.Play && Play.mode === 'time') return; // nothing may cover the staff in Play in time
   defs.forEach(function (d) {
     var p = document.createElement('div'); p.className = 'peek ' + d[0];
     if (d[0] === 'bottom' || d[0] === 'top') p.style.left = d[1]; else p.style.top = d[1];

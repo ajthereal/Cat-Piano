@@ -16,6 +16,23 @@ var CATS = [
   { id: 'snowball', name: 'Snowball', fur: '#e8f2ff', dark: '#bcd3ee', belly: '#ffffff', ear: '#ffc2d4', eye: '#3a78c2', pat: 'none', pc: '#bcd3ee', acc: 'santa', accc: '#e8453c', nose: '#ffa0be', whisk: '#7f98b5' }
 ];
 var CAT_BY = {}; CATS.forEach(function (c) { CAT_BY[c.id] = c; });
+/* World 2 stickers: Rhythm Road cats (kept apart so World 1 unlocks stay the same) */
+var CATS2 = [
+  { id: 'drummer', name: 'Drummer Cat', fur: '#e8935a', dark: '#b8602a', belly: '#ffe6c8', ear: '#ffc0a6', eye: '#2f6a3a', pat: 'tabby', pc: '#b8602a', acc: 'headband', accc: '#e8453c', neck: 'drum', nose: '#e56f6f', whisk: '#7d4a2a' },
+  { id: 'metronome', name: 'Metronome Max', fur: '#8f9bb0', dark: '#5e6b82', belly: '#e9eef6', ear: '#ffc2d4', eye: '#ffd23f', pat: 'tabby', pc: '#5e6b82', acc: 'metro', accc: '#c9884a', neck: 'bowtie', nose: '#ff9db6', whisk: '#4e5a70', lean: true },
+  { id: 'bunbun', name: 'Bun Bun', fur: '#f1c58b', dark: '#c98a44', belly: '#fff2d6', ear: '#ffc4b0', eye: '#5b3b2b', pat: 'spots', pc: '#d79a52', acc: 'bun', accc: '#e2a65c', nose: '#e88a8a', whisk: '#9a6a3a', chub: true },
+  { id: 'lulu', name: 'Lambchop Lulu', fur: '#ffffff', dark: '#e4dbe6', belly: '#ffffff', ear: '#ffc2d4', eye: '#6b4a6b', pat: 'none', pc: '#e4dbe6', acc: 'wool', accc: '#ffffff', neck: 'bowtie', nose: '#ffa0be', whisk: '#b9a3c0', chub: true },
+  { id: 'nelly', name: 'Nap Nelly', fur: '#cbb8e8', dark: '#9d86c9', belly: '#f0e8ff', ear: '#ffc2e0', eye: '#7a5ab8', pat: 'none', pc: '#9d86c9', acc: 'nightcap', accc: '#7a8fe0', nose: '#ffa3c4', whisk: '#8a76b0', chub: true },
+  { id: 'jules', name: 'Joy Jules', fur: '#ffd54a', dark: '#e0a000', belly: '#fff3bf', ear: '#ffb3a0', eye: '#4a3322', pat: 'patch', pc: '#e0a000', acc: 'notebadge', accc: '#ff5c9a', nose: '#ff9494', whisk: '#a07a2a' },
+  { id: 'jax', name: 'Jingle Jax', fur: '#c94a4a', dark: '#8f2f2f', belly: '#ffe3e3', ear: '#ffb3c0', eye: '#2e7d4f', pat: 'socks', pc: '#ffffff', acc: 'bell', accc: '#ffd23f', nose: '#ff9db6', whisk: '#eee' },
+  { id: 'waltz', name: 'Waltz Whiskers', fur: '#f7f0ff', dark: '#cdb8e8', belly: '#ffffff', ear: '#ffc2d4', eye: '#3a78c2', pat: 'points', pc: '#cdb8e8', acc: 'flower', accc: '#b58cff', neck: 'bowtie', nose: '#ffa0be', whisk: '#9a86b8' },
+  { id: 'ruby', name: 'Rowboat Ruby', fur: '#7fc8d8', dark: '#4d9bb0', belly: '#e6f7fb', ear: '#ffc2d4', eye: '#2a4a6a', pat: 'tabby', pc: '#4d9bb0', acc: 'sailor', accc: '#3d6fb0', nose: '#ff9db6', whisk: '#3d7a90' },
+  { id: 'moe', name: 'Marching Moe', fur: '#4b4b5a', dark: '#2e2e3a', belly: '#4b4b5a', ear: '#ff9db6', eye: '#ffd23f', pat: 'socks', pc: '#ffffff', acc: 'tophat', accc: '#e8453c', nose: '#ff9db6', whisk: '#ddd' },
+  { id: 'tiger', name: 'Tempo Tiger', fur: '#f2a03d', dark: '#2f2420', belly: '#fff1d6', ear: '#ffc4a8', eye: '#58c46a', pat: 'tabby', pc: '#2f2420', acc: 'phones', accc: '#3d9bff', nose: '#e56f6f', whisk: '#5a3a1a', chub: true },
+  { id: 'clementine', name: 'Conductor Clementine', fur: '#2f2b33', dark: '#1c191f', belly: '#ffffff', ear: '#ff9db6', eye: '#ffd23f', pat: 'socks', pc: '#ffffff', acc: 'tophat', accc: '#ffc928', neck: 'bowtie', nose: '#ff9db6', whisk: '#ddd' }
+];
+CATS2.forEach(function (c) { CAT_BY[c.id] = c; });
+
 var _cid = 0;
 
 /* o: {view:'full'|'head', acc:override accessory, cls:'extra classes'} */
@@ -125,9 +142,22 @@ function catSVG(spec, o) {
   if (acc === 'cherry') s += '<g transform="translate(' + hx + ' ' + (hy - hry - 2) + ')"><path d="M0 4 q4 -16 14 -20" stroke="#4a8f3a" stroke-width="3" fill="none"/><circle cx="0" cy="6" r="9" fill="' + ac + '"/><circle cx="-3" cy="3" r="2.6" fill="#fff" opacity=".7"/></g>';
   if (acc === 'party') s += '<g transform="translate(' + (hx + 6) + ' ' + (hy - hry + 6) + ') rotate(10)"><path d="M-18 4 L0 -44 L18 4 Z" fill="' + ac + '" stroke="' + ac + '" stroke-width="3" stroke-linejoin="round"/><path d="M-11 -12 l22 0 M-14 -2 l28 0" stroke="#fff" stroke-width="3"/><circle cy="-46" r="6" fill="#ffd23f"/></g>';
   if (acc === 'headband') s += '<path d="M' + (hx - hrx + 6) + ' ' + (hy - hry + 22) + ' Q' + hx + ' ' + (hy - hry + 6) + ' ' + (hx + hrx - 6) + ' ' + (hy - hry + 22) + '" stroke="' + ac + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
+
+  if (acc === 'tophat') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 6) + ') rotate(-4)"><rect x="-36" y="-8" width="72" height="13" rx="6.5" fill="#2a2630"/><rect x="-23" y="-54" width="46" height="50" rx="6" fill="#2a2630"/><rect x="-23" y="-22" width="46" height="9" fill="' + ac + '"/></g>';
+  if (acc === 'phones') s += '<path d="M' + (hx - hrx + 8) + ' ' + (hy - 6) + ' Q' + hx + ' ' + (hy - hry - 30) + ' ' + (hx + hrx - 8) + ' ' + (hy - 6) + '" stroke="' + ac + '" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="' + (hx - hrx + 4) + '" cy="' + (hy + 2) + '" rx="12" ry="17" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/><ellipse cx="' + (hx + hrx - 4) + '" cy="' + (hy + 2) + '" rx="12" ry="17" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/>';
+  if (acc === 'metro') s += '<g transform="translate(' + (hx + 34) + ' ' + (hy - hry + 6) + ')"><path d="M-13 0 L-6 -34 L6 -34 L13 0 Z" fill="' + ac + '" stroke="#6b4a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 -4 L7 -38" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="-27" r="4" fill="#e8453c"/></g>';
+  if (acc === 'bun') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 4) + ')"><ellipse rx="27" ry="15" fill="' + ac + '" stroke="#b97b34" stroke-width="2.5"/><path d="M-15 -1 h30 M0 -10 v18" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g>';
+  if (acc === 'wool') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 4) + ')" fill="#fff" stroke="#d9cfe0" stroke-width="2"><circle cx="-18" cy="-4" r="13"/><circle cx="0" cy="-12" r="15"/><circle cx="18" cy="-4" r="13"/></g>';
+  if (acc === 'nightcap') s += '<g transform="translate(' + (hx - 6) + ' ' + (hy - hry + 8) + ')"><path d="M-44 4 Q-36 -42 6 -38 Q34 -34 52 -6 Q40 -22 22 -14 Q40 0 44 6 Z" fill="' + ac + '" stroke="#5a6fc0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="-6" r="8" fill="#fff"/><rect x="-46" y="-2" width="92" height="11" rx="5.5" fill="#fff" stroke="#d9d9ea" stroke-width="2"/></g>';
+  if (acc === 'notebadge') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 20) + ')"><circle r="14" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/><path d="M-3 6 V-8 l9 -2 v13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-5" cy="6.5" rx="4" ry="3" fill="#fff"/><ellipse cx="4" cy="3.5" rx="4" ry="3" fill="#fff"/></g>';
+  if (acc === 'sailor') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 8) + ')"><ellipse rx="42" ry="10" fill="#fff" stroke="#cfd8e0" stroke-width="2.5"/><path d="M-30 -3 Q0 -30 30 -3 Z" fill="#fff" stroke="#cfd8e0" stroke-width="2.5"/><rect x="-31" y="-8" width="62" height="7" fill="' + ac + '"/></g>';
   s += '</g>'; // head
   if (o.view !== 'head') {
     var ny2 = hy + hry - 4;
+
+    var nk = o.neck || spec.neck;
+    if (nk === 'bowtie') s += '<g transform="translate(' + hx + ' ' + (ny2 + 14) + ')"><path d="M0 0 L-19 -12 V12 Z M0 0 L19 -12 V12 Z" fill="' + ac + '" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle r="5.5" fill="#fff" opacity=".85"/></g>';
+    if (nk === 'drum') s += '<g transform="translate(100 ' + (bcy + 10) + ')"><rect x="-27" y="-12" width="54" height="30" rx="6" fill="#e8453c" stroke="#6b4a4a" stroke-width="2.5"/><path d="M-27 -2 l13 20 M-13 -2 l13 20 M1 -2 l13 20 M15 -2 l12 18" stroke="#fff" stroke-width="2" opacity=".7"/><ellipse cy="-12" rx="27" ry="8" fill="#fff3d6" stroke="#6b4a4a" stroke-width="2.5"/><path d="M-6 -26 l-20 -10 M6 -26 l20 -10" stroke="#8a5a3a" stroke-width="4" stroke-linecap="round"/></g>';
     if (acc === 'scarf') s += '<g><path d="M' + (hx - 52) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 22) + ' ' + (hx + 52) + ' ' + ny2 + ' l-4 14 Q' + hx + ' ' + (ny2 + 34) + ' ' + (hx - 48) + ' ' + (ny2 + 14) + ' Z" fill="' + ac + '"/><path d="M' + (hx + 28) + ' ' + (ny2 + 22) + ' l8 34 l16 -6 l-8 -30 z" fill="' + ac + '"/></g>';
     if (acc === 'santa' || o.festive) s += '<g><path d="M' + (hx - 50) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 22) + ' ' + (hx + 50) + ' ' + ny2 + ' l-4 12 Q' + hx + ' ' + (ny2 + 30) + ' ' + (hx - 46) + ' ' + (ny2 + 12) + ' Z" fill="#3aa57a"/></g>';
     if (acc === 'bandana') s += '<path d="M' + (hx - 50) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 16) + ' ' + (hx + 50) + ' ' + ny2 + ' L' + hx + ' ' + (ny2 + 44) + ' Z" fill="' + ac + '"/>';

@@ -238,7 +238,7 @@ var Det = (function () {
       if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
       else if (mm >= 0) {
         var m = mm;
-        out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, why: 'attack' });
+        out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, t0: this.pending.t0, why: 'attack' });
         this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0;
       } else if (t - this.pending.t0 > 500) this.pending = null;
     } else if (!this.pending && !locked && r && r.clarity >= 0.92 && e > gate * 2) {
@@ -251,7 +251,7 @@ var Det = (function () {
         var need = this.lastClass < 0 ? 6 : (suspect ? 12 : 6);
         if (this.candN >= need) {
           var m2 = Math.round(r.midiF);
-          out.events.push({ type: 'note', midi: m2, freq: r.freq, clarity: r.clarity, t: t, why: 'change' });
+          out.events.push({ type: 'note', midi: m2, freq: r.freq, clarity: r.clarity, t: t, t0: t, why: 'change' });
           this.lastClass = cls; this.candN = 0;
         }
       }

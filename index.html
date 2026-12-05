@@ -334,8 +334,163 @@ input[type=range]{width:300px;height:56px;accent-color:#ff6f9a}
   .anim .c-tail{animation-duration:6s}
 }
 .sing .mo-smile{display:none}.sing .mo-open{display:inline}.sing .eh{display:inline}.sing .eo{display:none}
+/* ===== WORLD 2: Rhythm Road ===== */
+.ndot{fill:var(--c)}
+.sl.thick{stroke-width:3.6;stroke:#4a3535}
+.fnum.R{--c:#ff5c9a}.fnum.L{--c:#3d9bff}
+/* world tabs on the map */
+.wtabs{display:flex;gap:10px;flex:1;justify-content:center;min-width:0}
+.wtab{border:3px solid var(--line);background:#fff;border-radius:26px;padding:6px 20px;min-height:56px;min-width:150px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:0 5px 0 var(--shadow);cursor:pointer;transition:transform .15s}
+.wtab b{font-size:20px}.wtab small{font-size:14px;font-weight:800;opacity:.75}
+.wtab:active{transform:translateY(3px) scale(.97)}
+.wtab.sel{background:#ffd1e1;box-shadow:0 5px 0 var(--shadow),0 0 0 5px #ffd36b}
+.wtab[data-w="2"].sel{background:#d9cbff}
+/* map 2 */
+.mapbox svg.map2{background:#e9d9ff}
+.mapnote{animation:bobble 3.2s ease-in-out infinite}
+.pendulum{animation:pend 1.1s ease-in-out infinite alternate}
+@keyframes pend{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.drumbob{animation:drumbob .62s ease-in-out infinite alternate}
+@keyframes drumbob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-6px) rotate(3deg)}}
+.stone .hs{transform-box:fill-box;transform-origin:50% 100%}
+.collsep{grid-column:1/-1;font-weight:900;font-size:26px;text-align:center;margin-top:6px;color:#8a6bd6}
+/* level picker */
+.pickcard{width:min(94vw,700px);gap:10px}
+.pkhead{display:flex;align-items:center;gap:18px;width:100%}
+.pkcat{width:120px;height:150px;flex:none}.pkcat .catwrap{width:100%;height:100%}
+.pkhead h2{font-size:30px;text-align:left}
+.pksub{font-size:19px!important;text-align:left!important;opacity:.8;margin:2px 0 4px!important}
+.starsrow.small{justify-content:flex-start;gap:4px}.starsrow.small .ico{width:36px;height:36px;color:#e2d3c0}
+.pklab{font-weight:900;font-size:22px;align-self:flex-start}
+.spdrow{display:flex;gap:12px;width:100%;justify-content:center}
+.spdbtn{flex:1;max-width:200px;border:3px solid var(--line);background:#fff;border-radius:24px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:0;box-shadow:0 5px 0 var(--shadow);cursor:pointer;font-weight:900;font-size:19px}
+.spdbtn small{font-size:14px;font-weight:700;opacity:.75}
+.spdbtn .spdcat{width:76px;height:64px}.spdbtn .catwrap{width:100%;height:100%}
+.spdbtn.sel{background:#ffd1e1;box-shadow:0 5px 0 var(--shadow),0 0 0 5px #ffd36b;transform:translateY(-2px)}
+.btn.big{min-height:66px;font-size:24px;padding:0 26px}
+.pkbtns{margin-top:6px}
+.pkclose{min-height:48px;font-size:17px}
+/* ---- Play in time: layout ---- */
+.beatrow{display:none}
+#s-play.rhy{grid-template-rows:auto auto minmax(0,1.5fr) minmax(0,.85fr) minmax(0,1fr)}
+#s-play.rhy .beatrow{display:flex;align-items:center;gap:12px;padding:4px 14px;background:#fff;border:3px solid var(--line);border-radius:26px;box-shadow:0 5px 0 var(--shadow);min-height:0}
+#s-play.rhy .fishbar,#s-play.rhy .both{display:none!important}
+.rstaffhost{position:absolute;inset:0;display:none}
+#s-play.rhy .rstaffhost{display:block}
+#s-play.rhy .staffwrap>.staffsvg{display:none}
+.rstaffhost .scroll{will-change:transform}
+.metro{position:relative;width:78px;height:64px;flex:none;transform-origin:50% 100%}
+.metro .catwrap{width:100%;height:100%}
+.metro.bob{animation:mbob .38s cubic-bezier(.3,1.6,.5,1)}
+.metro.bob1{animation:mbob1 .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes mbob{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-8px) scale(1.04)}100%{transform:none}}
+@keyframes mbob1{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-20px) scale(1.14) rotate(-5deg)}100%{transform:none}}
+.beats{display:flex;gap:12px;flex:1;justify-content:center}
+.bn{width:92px;height:68px;border-radius:24px;border:3px solid var(--line);font-size:48px;font-weight:900;display:grid;place-items:center;background:#f4ece3;color:#c2b1a1;line-height:1;transition:background .08s,color .08s,transform .08s}
+.bn.one{border-color:#e8608f}
+.bn.on{background:var(--pink);color:#fff;transform:scale(1.1);box-shadow:0 0 0 6px rgba(255,201,40,.7)}
+.bn.on.one{background:#ff3d85}
+.bn.pop{animation:bnpop .35s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bnpop{0%{transform:scale(.8)}60%{transform:scale(1.25)}100%{transform:scale(1.1)}}
+.spdchip{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;border:3px solid var(--line);border-radius:24px;padding:3px 14px 3px 8px;background:var(--butter);min-height:52px;flex:none;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+.spdchip .catwrap{width:46px;height:38px}
+.spdchip:active{transform:translateY(3px)}
+/* count-in */
+.countin{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:18px;z-index:6;background:rgba(255,247,236,.94);border:3px solid var(--line);border-radius:26px}
+.countin.show{display:flex}
+.cnum{font-size:min(26vh,150px);font-weight:900;line-height:1;color:var(--pink);-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 6px 0 rgba(107,74,74,.28);min-width:1.1em;text-align:center}
+.cnum.hit{animation:cnumhit .75s cubic-bezier(.3,1.7,.5,1)}
+@keyframes cnumhit{0%{transform:scale(2.2);opacity:0}30%{transform:scale(.92);opacity:1}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+.cpaw{width:84px;height:84px;flex:none;transform-origin:50% 0}
+.cpaw.tap{animation:pawtapc .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pawtapc{0%{transform:translateY(-34px) rotate(-14deg)}40%{transform:translateY(10px) rotate(0) scale(1.1)}100%{transform:none}}
+/* staff pieces */
+.bnum{font:800 16px ui-rounded,system-ui,sans-serif;fill:#cbb9b9}
+.bnum.one{fill:#8a6e6e;font-size:21px;font-weight:900}
+.ph rect{fill:#ff5c9a;opacity:.82}
+.ph circle{fill:#ff3d85;stroke:#fff;stroke-width:3}
+.ph{filter:drop-shadow(0 0 6px rgba(255,92,154,.7))}
+.lane .fnum circle{stroke:#fff;stroke-width:2.5}
+.lane .fnum text{font-size:15px}
+.tapdot{fill:#ff5c9a;stroke:#fff;stroke-width:2.5;opacity:.55}
+.stampin{transform-box:fill-box;transform-origin:50% 50%;animation:stampin .55s cubic-bezier(.3,1.9,.5,1) both}
+@keyframes stampin{0%{transform:scale(2.4) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.tagbg{fill:#fff0dd;stroke:#e5a66b;stroke-width:2.5}
+.stamp.early .tagbg{fill:#e3f1ff;stroke:#6aa7e0}
+.tagtx{font:800 13.5px ui-rounded,system-ui,sans-serif;fill:#6b4a2a}
+.stamp.early .tagtx{fill:#2b5d8f}
+.hbg{fill:#f3ebfa;stroke:#d5c5ea;stroke-width:2.5}
+.hfill{fill:#ffb3cd}
+.hbar.hit .hfill{fill:#ffd24d}
+.htx{font:900 21px ui-rounded,system-ui,sans-serif;fill:#6b4a6b}
+.hbar.miss .hbg{fill:#f4f1f5;stroke:#dcd6df}.hbar.miss .htx{fill:#b9b0bd}
+.rn.miss .head.solid{fill:#d7d3da;stroke:none}.rn.miss .head.hollow{fill:#fff;stroke:#c9c5cc}.rn.miss .stem{stroke:#c9c5cc}.rn.miss .ndot{fill:#c9c5cc}
+.rn.j-early .head.solid,.rn.j-late .head.solid{fill:#ffd9a8;stroke:#e5a66b}
+.rn.j-early .head.hollow,.rn.j-late .head.hollow{fill:#fff3e0;stroke:#e5a66b}
+.rn.j-early .stem,.rn.j-late .stem{stroke:#e5a66b}
+.rn.done .ndot{fill:#e3a100}
+.zz{font:900 13px ui-rounded,system-ui,sans-serif;fill:#8a76b0;animation:zz 3s infinite}
+.zz.z2{animation-delay:.9s;font-size:17px}
+.rest .napcat{transform-box:fill-box;transform-origin:50% 100%}
+.rest.nap .napcat{animation:napbounce .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes napbounce{0%{transform:scale(1)}35%{transform:scale(1.25,.85)}100%{transform:scale(1)}}
+.rhy .rn.cur .halo{fill:rgba(255,205,50,.55)}
+/* drum cat (level 1) */
+.drumwrap{display:none;position:absolute;inset:0;margin:0 auto;width:min(100%,460px);border:0;background:transparent;cursor:pointer;touch-action:manipulation;padding:0}
+.tapmode .drumwrap{display:block}
+.tapmode #pKb{display:none}
+.tapmode .sleepplace{display:none}
+.drumcatbox{position:absolute;left:0;right:0;bottom:36%;height:70%;display:flex;justify-content:center;z-index:1}
+.drumcatbox .catwrap{height:100%;width:auto;aspect-ratio:200/250}
+.drumtop{position:absolute;left:6%;right:6%;bottom:2%;height:52%;z-index:2}
+.drumhead{position:absolute;left:0;right:0;top:0;height:36%;border-radius:50%;background:#fff3d6;border:4px solid var(--line)}
+.drumbody{position:absolute;left:1.5%;right:1.5%;top:18%;bottom:0;border-radius:0 0 40% 40%/0 0 60% 60%;background:repeating-linear-gradient(115deg,#e8453c 0 26px,#d23a32 26px 52px);border:4px solid var(--line);border-top:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);padding-top:10px}
+.drumwrap.hit .drumtop{animation:drumhit .28s cubic-bezier(.3,1.8,.5,1)}
+.drumwrap.hit .drumcatbox .catwrap{animation:jump .5s}
+@keyframes drumhit{0%{transform:scale(1)}30%{transform:scale(1.07,.9)}100%{transform:none}}
+/* results */
+.pctbig{font-size:40px;font-weight:900;color:var(--pink);line-height:1}
+.rstats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.rs{display:flex;flex-direction:column;align-items:center;min-width:92px;background:#fff;border:3px solid var(--line);border-radius:20px;padding:6px 10px;line-height:1.1;box-shadow:0 4px 0 var(--shadow)}
+.rs b{font-size:28px;font-weight:900}.rs span:last-child{font-size:14px;font-weight:800;opacity:.8}
+.rsi{width:34px;height:34px;display:block}.rsi .ico{width:100%;height:100%}
+.rsi.tagi{width:auto;height:auto;font-size:13px;font-weight:800;background:#fff0dd;border:2px solid #e5a66b;border-radius:12px;padding:3px 10px;color:#6b4a2a;margin:5px 0 3px}
+.rs.early .rsi.tagi{background:#e3f1ff;border-color:#6aa7e0;color:#2b5d8f}
+/* big concert finale */
+.stagefx{z-index:0;background:radial-gradient(ellipse at 50% 30%,#5a3a7a,#2a1a40 80%)}
+.curtain{position:absolute;top:0;bottom:0;width:15%;background:repeating-linear-gradient(90deg,#b5233f 0 22px,#8f1a31 22px 44px);box-shadow:0 0 30px rgba(0,0,0,.5)}
+.curtain.l{left:0;border-radius:0 0 60% 0/0 0 18% 0}.curtain.r{right:0;border-radius:0 0 0 60%/0 0 0 18%}
+.beam{position:absolute;top:-10%;width:34%;height:120%;background:linear-gradient(rgba(255,244,190,.5),rgba(255,244,190,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);animation:spot 4s ease-in-out infinite alternate;transform-origin:50% 0}
+.beam.b1{left:6%}.beam.b2{left:33%;animation-delay:-1.5s}.beam.b3{left:60%;animation-delay:-3s}
+.stagefloor{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(#c88a6a,#8f5a42);border-top:5px solid #4a2d22}
+.audience{position:absolute;left:0;right:0;bottom:1%;display:flex;justify-content:center;flex-wrap:nowrap;gap:0}
+.aud{width:calc(100% / 18);max-width:70px;aspect-ratio:164/140;flex:1 1 0;margin:0 -1%}.aud .catwrap{width:100%;height:100%}
+.ov.stagemode{background:rgba(20,10,40,.55)}
+/* auto-tune */
+.tunecard{align-items:center}
+.tunecard p{max-width:520px}
+.tunerow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.tb{width:66px;height:66px;border-radius:50%;border:3px solid var(--line);background:#f4ece3;font-size:30px;font-weight:900;display:grid;place-items:center;color:#b9a79a;transition:transform .1s,background .1s}
+.tb.on{background:var(--pink);color:#fff;transform:scale(1.25);box-shadow:0 0 0 6px rgba(255,201,40,.7)}
+.tb.got{border-color:#2e9d56;color:#2e9d56;background:#d9f7e0}
+.tunemsg{font-size:20px;font-weight:800;text-align:center;min-height:56px;max-width:520px}
+.tunemsg.bad{color:#9c2222}
+@media (orientation:portrait){
+  #s-play.rhy{grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,.7fr) minmax(0,1.05fr)}
+  .bn{width:72px;height:60px;font-size:40px}
+  .metro{width:64px;height:54px}
+  .wtab{min-width:120px;padding:6px 12px}.wtab b{font-size:18px}
+  .spdchip span{display:none}
+}
+@media (max-height:760px) and (orientation:landscape){
+  .bn{height:56px;font-size:38px;width:80px}.metro{height:54px;width:66px}
+}
+@media (prefers-reduced-motion:reduce){.pendulum,.drumbob,.mapnote,.beam,.metro.bob,.metro.bob1,.zz,.stampin{animation:none!important}}
+
+.collgrid{grid-auto-rows:minmax(212px,max-content)}
+.stk{min-height:212px}
 </style></head><body><svg class="pawbg" aria-hidden="true"><defs><pattern id="pp" width="150" height="150" patternUnits="userSpaceOnUse"><g fill="#f7e2cb" transform="translate(30 34) rotate(-20)"><ellipse cy="6" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="3.8"/><circle cx="-3.5" cy="-10" r="3.8"/><circle cx="3.5" cy="-10" r="3.8"/><circle cx="10" cy="-4" r="3.8"/></g><g fill="#f7e2cb" transform="translate(108 106) rotate(18) scale(.8)"><ellipse cy="6" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="3.8"/><circle cx="-3.5" cy="-10" r="3.8"/><circle cx="3.5" cy="-10" r="3.8"/><circle cx="10" cy="-4" r="3.8"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#pp)"/></svg>
-<div id="app"></div><div class="ov" id="ovMove"></div><div class="ov" id="ovSet"></div><div class="ov" id="ovEnd"></div><div class="toast" id="toast"></div>
+<div id="app"></div><div class="ov" id="ovMove"></div><div class="ov" id="ovSet"></div><div class="ov" id="ovEnd"></div><div class="ov" id="ovPick"></div><div class="toast" id="toast"></div>
 <script>
 'use strict';
 /* ==== DETECTOR START (pure functions, no DOM) ==== */
@@ -578,7 +733,7 @@ var Det = (function () {
       if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
       else if (mm >= 0) {
         var m = mm;
-        out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, why: 'attack' });
+        out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, t0: this.pending.t0, why: 'attack' });
         this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0;
       } else if (t - this.pending.t0 > 500) this.pending = null;
     } else if (!this.pending && !locked && r && r.clarity >= 0.92 && e > gate * 2) {
@@ -591,7 +746,7 @@ var Det = (function () {
         var need = this.lastClass < 0 ? 6 : (suspect ? 12 : 6);
         if (this.candN >= need) {
           var m2 = Math.round(r.midiF);
-          out.events.push({ type: 'note', midi: m2, freq: r.freq, clarity: r.clarity, t: t, why: 'change' });
+          out.events.push({ type: 'note', midi: m2, freq: r.freq, clarity: r.clarity, t: t, t0: t, why: 'change' });
           this.lastClass = cls; this.candN = 0;
         }
       }
@@ -636,6 +791,23 @@ var CATS = [
   { id: 'snowball', name: 'Snowball', fur: '#e8f2ff', dark: '#bcd3ee', belly: '#ffffff', ear: '#ffc2d4', eye: '#3a78c2', pat: 'none', pc: '#bcd3ee', acc: 'santa', accc: '#e8453c', nose: '#ffa0be', whisk: '#7f98b5' }
 ];
 var CAT_BY = {}; CATS.forEach(function (c) { CAT_BY[c.id] = c; });
+/* World 2 stickers: Rhythm Road cats (kept apart so World 1 unlocks stay the same) */
+var CATS2 = [
+  { id: 'drummer', name: 'Drummer Cat', fur: '#e8935a', dark: '#b8602a', belly: '#ffe6c8', ear: '#ffc0a6', eye: '#2f6a3a', pat: 'tabby', pc: '#b8602a', acc: 'headband', accc: '#e8453c', neck: 'drum', nose: '#e56f6f', whisk: '#7d4a2a' },
+  { id: 'metronome', name: 'Metronome Max', fur: '#8f9bb0', dark: '#5e6b82', belly: '#e9eef6', ear: '#ffc2d4', eye: '#ffd23f', pat: 'tabby', pc: '#5e6b82', acc: 'metro', accc: '#c9884a', neck: 'bowtie', nose: '#ff9db6', whisk: '#4e5a70', lean: true },
+  { id: 'bunbun', name: 'Bun Bun', fur: '#f1c58b', dark: '#c98a44', belly: '#fff2d6', ear: '#ffc4b0', eye: '#5b3b2b', pat: 'spots', pc: '#d79a52', acc: 'bun', accc: '#e2a65c', nose: '#e88a8a', whisk: '#9a6a3a', chub: true },
+  { id: 'lulu', name: 'Lambchop Lulu', fur: '#ffffff', dark: '#e4dbe6', belly: '#ffffff', ear: '#ffc2d4', eye: '#6b4a6b', pat: 'none', pc: '#e4dbe6', acc: 'wool', accc: '#ffffff', neck: 'bowtie', nose: '#ffa0be', whisk: '#b9a3c0', chub: true },
+  { id: 'nelly', name: 'Nap Nelly', fur: '#cbb8e8', dark: '#9d86c9', belly: '#f0e8ff', ear: '#ffc2e0', eye: '#7a5ab8', pat: 'none', pc: '#9d86c9', acc: 'nightcap', accc: '#7a8fe0', nose: '#ffa3c4', whisk: '#8a76b0', chub: true },
+  { id: 'jules', name: 'Joy Jules', fur: '#ffd54a', dark: '#e0a000', belly: '#fff3bf', ear: '#ffb3a0', eye: '#4a3322', pat: 'patch', pc: '#e0a000', acc: 'notebadge', accc: '#ff5c9a', nose: '#ff9494', whisk: '#a07a2a' },
+  { id: 'jax', name: 'Jingle Jax', fur: '#c94a4a', dark: '#8f2f2f', belly: '#ffe3e3', ear: '#ffb3c0', eye: '#2e7d4f', pat: 'socks', pc: '#ffffff', acc: 'bell', accc: '#ffd23f', nose: '#ff9db6', whisk: '#eee' },
+  { id: 'waltz', name: 'Waltz Whiskers', fur: '#f7f0ff', dark: '#cdb8e8', belly: '#ffffff', ear: '#ffc2d4', eye: '#3a78c2', pat: 'points', pc: '#cdb8e8', acc: 'flower', accc: '#b58cff', neck: 'bowtie', nose: '#ffa0be', whisk: '#9a86b8' },
+  { id: 'ruby', name: 'Rowboat Ruby', fur: '#7fc8d8', dark: '#4d9bb0', belly: '#e6f7fb', ear: '#ffc2d4', eye: '#2a4a6a', pat: 'tabby', pc: '#4d9bb0', acc: 'sailor', accc: '#3d6fb0', nose: '#ff9db6', whisk: '#3d7a90' },
+  { id: 'moe', name: 'Marching Moe', fur: '#4b4b5a', dark: '#2e2e3a', belly: '#4b4b5a', ear: '#ff9db6', eye: '#ffd23f', pat: 'socks', pc: '#ffffff', acc: 'tophat', accc: '#e8453c', nose: '#ff9db6', whisk: '#ddd' },
+  { id: 'tiger', name: 'Tempo Tiger', fur: '#f2a03d', dark: '#2f2420', belly: '#fff1d6', ear: '#ffc4a8', eye: '#58c46a', pat: 'tabby', pc: '#2f2420', acc: 'phones', accc: '#3d9bff', nose: '#e56f6f', whisk: '#5a3a1a', chub: true },
+  { id: 'clementine', name: 'Conductor Clementine', fur: '#2f2b33', dark: '#1c191f', belly: '#ffffff', ear: '#ff9db6', eye: '#ffd23f', pat: 'socks', pc: '#ffffff', acc: 'tophat', accc: '#ffc928', neck: 'bowtie', nose: '#ff9db6', whisk: '#ddd' }
+];
+CATS2.forEach(function (c) { CAT_BY[c.id] = c; });
+
 var _cid = 0;
 
 /* o: {view:'full'|'head', acc:override accessory, cls:'extra classes'} */
@@ -745,9 +917,22 @@ function catSVG(spec, o) {
   if (acc === 'cherry') s += '<g transform="translate(' + hx + ' ' + (hy - hry - 2) + ')"><path d="M0 4 q4 -16 14 -20" stroke="#4a8f3a" stroke-width="3" fill="none"/><circle cx="0" cy="6" r="9" fill="' + ac + '"/><circle cx="-3" cy="3" r="2.6" fill="#fff" opacity=".7"/></g>';
   if (acc === 'party') s += '<g transform="translate(' + (hx + 6) + ' ' + (hy - hry + 6) + ') rotate(10)"><path d="M-18 4 L0 -44 L18 4 Z" fill="' + ac + '" stroke="' + ac + '" stroke-width="3" stroke-linejoin="round"/><path d="M-11 -12 l22 0 M-14 -2 l28 0" stroke="#fff" stroke-width="3"/><circle cy="-46" r="6" fill="#ffd23f"/></g>';
   if (acc === 'headband') s += '<path d="M' + (hx - hrx + 6) + ' ' + (hy - hry + 22) + ' Q' + hx + ' ' + (hy - hry + 6) + ' ' + (hx + hrx - 6) + ' ' + (hy - hry + 22) + '" stroke="' + ac + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
+
+  if (acc === 'tophat') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 6) + ') rotate(-4)"><rect x="-36" y="-8" width="72" height="13" rx="6.5" fill="#2a2630"/><rect x="-23" y="-54" width="46" height="50" rx="6" fill="#2a2630"/><rect x="-23" y="-22" width="46" height="9" fill="' + ac + '"/></g>';
+  if (acc === 'phones') s += '<path d="M' + (hx - hrx + 8) + ' ' + (hy - 6) + ' Q' + hx + ' ' + (hy - hry - 30) + ' ' + (hx + hrx - 8) + ' ' + (hy - 6) + '" stroke="' + ac + '" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="' + (hx - hrx + 4) + '" cy="' + (hy + 2) + '" rx="12" ry="17" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/><ellipse cx="' + (hx + hrx - 4) + '" cy="' + (hy + 2) + '" rx="12" ry="17" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/>';
+  if (acc === 'metro') s += '<g transform="translate(' + (hx + 34) + ' ' + (hy - hry + 6) + ')"><path d="M-13 0 L-6 -34 L6 -34 L13 0 Z" fill="' + ac + '" stroke="#6b4a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 -4 L7 -38" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><circle cx="5" cy="-27" r="4" fill="#e8453c"/></g>';
+  if (acc === 'bun') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 4) + ')"><ellipse rx="27" ry="15" fill="' + ac + '" stroke="#b97b34" stroke-width="2.5"/><path d="M-15 -1 h30 M0 -10 v18" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g>';
+  if (acc === 'wool') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 4) + ')" fill="#fff" stroke="#d9cfe0" stroke-width="2"><circle cx="-18" cy="-4" r="13"/><circle cx="0" cy="-12" r="15"/><circle cx="18" cy="-4" r="13"/></g>';
+  if (acc === 'nightcap') s += '<g transform="translate(' + (hx - 6) + ' ' + (hy - hry + 8) + ')"><path d="M-44 4 Q-36 -42 6 -38 Q34 -34 52 -6 Q40 -22 22 -14 Q40 0 44 6 Z" fill="' + ac + '" stroke="#5a6fc0" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="-6" r="8" fill="#fff"/><rect x="-46" y="-2" width="92" height="11" rx="5.5" fill="#fff" stroke="#d9d9ea" stroke-width="2"/></g>';
+  if (acc === 'notebadge') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 20) + ')"><circle r="14" fill="' + ac + '" stroke="#fff" stroke-width="2.5"/><path d="M-3 6 V-8 l9 -2 v13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-5" cy="6.5" rx="4" ry="3" fill="#fff"/><ellipse cx="4" cy="3.5" rx="4" ry="3" fill="#fff"/></g>';
+  if (acc === 'sailor') s += '<g transform="translate(' + hx + ' ' + (hy - hry + 8) + ')"><ellipse rx="42" ry="10" fill="#fff" stroke="#cfd8e0" stroke-width="2.5"/><path d="M-30 -3 Q0 -30 30 -3 Z" fill="#fff" stroke="#cfd8e0" stroke-width="2.5"/><rect x="-31" y="-8" width="62" height="7" fill="' + ac + '"/></g>';
   s += '</g>'; // head
   if (o.view !== 'head') {
     var ny2 = hy + hry - 4;
+
+    var nk = o.neck || spec.neck;
+    if (nk === 'bowtie') s += '<g transform="translate(' + hx + ' ' + (ny2 + 14) + ')"><path d="M0 0 L-19 -12 V12 Z M0 0 L19 -12 V12 Z" fill="' + ac + '" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle r="5.5" fill="#fff" opacity=".85"/></g>';
+    if (nk === 'drum') s += '<g transform="translate(100 ' + (bcy + 10) + ')"><rect x="-27" y="-12" width="54" height="30" rx="6" fill="#e8453c" stroke="#6b4a4a" stroke-width="2.5"/><path d="M-27 -2 l13 20 M-13 -2 l13 20 M1 -2 l13 20 M15 -2 l12 18" stroke="#fff" stroke-width="2" opacity=".7"/><ellipse cy="-12" rx="27" ry="8" fill="#fff3d6" stroke="#6b4a4a" stroke-width="2.5"/><path d="M-6 -26 l-20 -10 M6 -26 l20 -10" stroke="#8a5a3a" stroke-width="4" stroke-linecap="round"/></g>';
     if (acc === 'scarf') s += '<g><path d="M' + (hx - 52) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 22) + ' ' + (hx + 52) + ' ' + ny2 + ' l-4 14 Q' + hx + ' ' + (ny2 + 34) + ' ' + (hx - 48) + ' ' + (ny2 + 14) + ' Z" fill="' + ac + '"/><path d="M' + (hx + 28) + ' ' + (ny2 + 22) + ' l8 34 l16 -6 l-8 -30 z" fill="' + ac + '"/></g>';
     if (acc === 'santa' || o.festive) s += '<g><path d="M' + (hx - 50) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 22) + ' ' + (hx + 50) + ' ' + ny2 + ' l-4 12 Q' + hx + ' ' + (ny2 + 30) + ' ' + (hx - 46) + ' ' + (ny2 + 12) + ' Z" fill="#3aa57a"/></g>';
     if (acc === 'bandana') s += '<path d="M' + (hx - 50) + ' ' + ny2 + ' Q' + hx + ' ' + (ny2 + 16) + ' ' + (hx + 50) + ' ' + ny2 + ' L' + hx + ' ' + (ny2 + 44) + ' Z" fill="' + ac + '"/>';
@@ -880,6 +1065,122 @@ function handWord(h, pos) {
 }
 function stars(w) { return w <= 2 ? 3 : (w <= 6 ? 2 : 1); }
 
+/* ==== WORLD 2: Rhythm Road music ==== */
+/* bar tokens: R3 = right hand finger/degree 3 (quarter); suffix h=half d=dotted half w=whole; _ = rest; A+B = hands together (same length) */
+var DURS = { q: 1, h: 2, d: 3, w: 4 };
+function parseTok(tok) {
+  var parts = tok.split('+'), dur = null, out = [];
+  parts.forEach(function (p) {
+    var m = /^([RL]?)(\d|_)([qhdw]?)$/.exec(p);
+    if (!m) throw new Error('bad token "' + tok + '"');
+    var d = DURS[m[3] || 'q'];
+    if (dur === null) dur = d; else if (dur !== d) throw new Error('together notes must be the same length in "' + tok + '"');
+    var deg = m[2] === '_' ? 0 : +m[2];
+    if (deg !== 0 && (deg < 1 || deg > 5)) throw new Error('finger out of range in "' + tok + '"');
+    if (deg !== 0 && !m[1] && true) { /* tap songs use bare degrees */ }
+    out.push({ hand: m[1], deg: deg });
+  });
+  return { dur: dur, parts: out };
+}
+/* returns {ok, error, events, totalBeats, ts, bars} - never throws */
+function parseSong(def) {
+  var ts = def.ts || 4, pos = def.pos || 'C', beat = 0, bar = 0, events = [], err = null;
+  try {
+    def.bars.forEach(function (b, bi) {
+      if (typeof b === 'object') { events.push({ type: 'move', beat: beat, bar: bar, pos: b.pos, hand: b.hand || 'B' }); pos = b.pos; return; }
+      var toks = b.trim().split(/\s+/), sum = 0, bib = 0;
+      toks.forEach(function (tk) {
+        var pt = parseTok(tk), ev;
+        sum += pt.dur;
+        if (pt.parts.length === 1 && pt.parts[0].deg === 0) ev = { type: 'rest', beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+        else if (def.tap) ev = { type: 'note', tap: true, notes: [], hands: [], fingers: [], hand: 'T', beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+        else {
+          var ps = pt.parts.slice().sort(function (a, b2) { return a.hand === 'L' ? -1 : (b2.hand === 'L' ? 1 : 0); }); // left hand first, like World 1
+          ev = { type: 'note', notes: [], hands: [], fingers: [], beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+          ps.forEach(function (p) {
+            if (p.hand !== 'R' && p.hand !== 'L') throw new Error('missing hand in "' + tk + '"');
+            ev.notes.push(POS[pos][p.hand][p.deg - 1]); ev.hands.push(p.hand); ev.fingers.push(p.hand === 'R' ? p.deg : 6 - p.deg);
+          });
+          ev.hand = ev.hands.length === 2 ? 'B' : ev.hands[0]; ev.deg = ps[ps.length - 1].deg;
+        }
+        events.push(ev); bib += pt.dur;
+      });
+      if (sum !== ts) throw new Error('bar ' + (bi + 1) + ' of "' + def.title + '" has ' + sum + ' beats, needs ' + ts);
+      beat += ts; bar++;
+    });
+  } catch (e) { err = e.message; }
+  return { ok: !err, error: err, events: events, totalBeats: beat, ts: ts, nBars: bar };
+}
+var SONGS2 = [
+  { id: 1, title: 'Count with Caty', sub: 'Tap along, no piano needed', ts: 4, tap: true, badge: 'TAP', cat: 'drummer', patterns: [0, 2, 4, 6],
+    bars: ['R1 R1 R1 R1', 'R1 R1 R1 R1', 'R1 R1 R1h', 'R1h R1 R1', 'R1w', 'R1h R1 _', 'R1 _ R1 _', 'R1 R1 R1h'] },
+  { id: 2, title: 'Kitty Steps', sub: 'Right hand asks, left hand answers', ts: 4, pos: 'C', badge: 'R+L', cat: 'metronome',
+    bars: ['R1 R2 R3 R1', 'L1 L2 L3 L1', 'R3 R4 R5h', 'L3 L4 L5h', 'R5 R4 R3 R2', 'L5 L4 L3 L2', 'R3 R2 R1h', 'L3 L2 L1h'] },
+  { id: 3, title: 'Hot Cross Buns', sub: 'Cat naps between the phrases', ts: 4, pos: 'C', badge: 'R+L', cat: 'bunbun',
+    bars: ['R3 R2 R1 _', 'L3 L2 L1 _', 'R3 R2 R1 _', 'L3 L2 L1 _', 'R1 R1 R1 R1', 'L2 L2 L2 L2', 'R3 R2 R1 _', 'L3 L2 L1h'] },
+  { id: 4, title: 'Mary Had a Little Lamb', sub: 'The whole song, two hands', ts: 4, pos: 'C', badge: 'R+L', cat: 'lulu',
+    bars: ['R3 R2 R1 R2', 'R3 R3 R3h', 'R2 R2 R2h', 'R3 R5 R5h', 'L3 L2 L1 L2', 'L3 L3 L3 L3', 'L2 L2 L3 L2', 'R1w+L1w'] },
+  { id: 5, title: 'Sleepy Cat', sub: 'Hold the long notes', ts: 4, pos: 'C', badge: 'R+L', cat: 'nelly',
+    bars: ['R5w', 'L3w', 'R4h R3h', 'L2h L1h', 'R3h _h', 'L3h _h', 'R2h R1h', 'L1w'] },
+  { id: 6, title: 'Ode to Joy', sub: 'The whole song, hands take turns', ts: 4, pos: 'C', badge: 'R+L', cat: 'jules',
+    bars: ['R3 R3 R4 R5', 'R5 R4 R3 R2', 'R1 R1 R2 R3', 'R3 R2 R2h',
+           'L3 L3 L4 L5', 'L5 L4 L3 L2', 'L1 L1 L2 L3', 'L2 L1 L1h',
+           'R2 R2 R3 R1', 'R2 R4 R3 R1', 'R2 R4 R3 R2', 'R1 R2 L5h',
+           'L3 L3 L4 L5', 'L5 L4 L3 L2', 'L1 L1 L2 L3', 'L2 L1 R1h+L1h'] },
+  { id: 7, title: 'Jingle Bells', sub: 'The whole chorus, switch every 2 bars', ts: 4, pos: 'C', badge: 'R+L', cat: 'jax', festive: true,
+    bars: ['R3 R3 R3h', 'R3 R3 R3h', 'L3 L5 L1 L2', 'L3w', 'R4 R4 R4 R4', 'R4 R3 R3 R3', 'L3 L2 L2 L3', 'L2h L5h',
+           'R3 R3 R3h', 'R3 R3 R3h', 'L3 L5 L1 L2', 'L3w', 'R4 R4 R4 R4', 'R4 R3 R3 R3', 'L5 L5 L4 L2', 'R1w+L1w'] },
+  { id: 8, title: 'Caty’s Waltz', sub: 'Count 1 2 3', ts: 3, pos: 'C', badge: 'R+L', cat: 'waltz',
+    bars: ['R1 R2 R3', 'L3 L2 L1', 'R3 R4 R5', 'L5d', 'R5 R4 R3', 'L4 L3 L2', 'R3h R2', 'L1d',
+           'R5 R5h', 'L3 L3h', 'R4 R2h', 'L3 L1h', 'R1 R3 R5', 'L5 L3 L1', 'R4 R3 R2', 'R1d+L1d'] },
+  { id: 9, title: 'Lightly Row', sub: 'G position, long half notes', ts: 4, pos: 'G', badge: 'R+L', cat: 'ruby',
+    bars: ['R5 R3 R3h', 'R4 R2 R2h', 'L1 L2 L3 L4', 'L5 L5 L5h', 'R5 R3 R3 R3', 'R4 R2 R2 R2', 'L1 L3 L5 L5', 'L3w',
+           'R2 R2 R2 R2', 'R2 R3 R4h', 'L3 L3 L3 L3', 'L3 L4 L5h', 'R5 R3 R3h', 'R4 R2 R2h', 'L1 L3 L5 L5', 'R1w+L1w'] },
+  { id: 10, title: 'When the Saints Go Marching In', sub: 'Count the long notes!', ts: 4, pos: 'C', badge: 'R+L', cat: 'moe',
+    bars: ['_ R1 R3 R4', 'R5w+L5w', '_ L1 L3 L4', 'L5w+R5w', 'R1 R3 R4 R5', 'R3h R1h', 'L3h L2h', 'R1w+L1w',
+           '_ L1 L3 L4', 'L5w+R5w', '_ R1 R3 R4', 'R5w+L5w', 'L1 L3 L4 L5', 'L3h L1h', 'R3h R2h', 'R1w+L1w'] },
+  { id: 11, title: 'Position Hop', sub: 'Move your hands halfway!', ts: 4, pos: 'C', badge: 'R+L', cat: 'tiger',
+    bars: ['R1 R3 L5 L3', 'R2 R4 L4 L2', 'R3 R5 L5h', 'R2 R1 L1h', { move: true, pos: 'G', hand: 'B' },
+           'R1 R3 L5 L3', 'R2 R4 L4 L2', 'R3 R5 L5h', 'R2 R1 L1h', 'R1w+L1w'] },
+  { id: 12, title: 'Caty’s Big Concert', sub: 'Three songs, one show!', ts: 4, pos: 'C', badge: 'R+L', cat: 'clementine', boss: true,
+    bars: ['R3 R3 R4 R5', 'R5 R4 R3 R2', 'L1 L1 L2 L3', 'L3 L2 R2h+L2h',
+           'R3 R3 R3h', 'L3 L3 L3h', 'R3 R5 R1 R2', 'R3w+L3w', { move: true, pos: 'G', hand: 'B' },
+           'R5 R3 R3h', 'L4 L2 L2h', 'R1 R2 R3 R4', 'L5 L5 L5h', 'R1w+L1w'] }
+];
+var LEVELS2 = [];
+SONGS2.forEach(function (def) {
+  var p = parseSong(def);
+  if (!p.ok) { try { console.error('Broken song skipped: ' + p.error); } catch (e) {} return; }
+  LEVELS2.push({ build: function () { return stepsFromSong(p); }, id: def.id, title: def.title, sub: def.sub, song: def, parsed: p, cat: def.cat, tap: !!def.tap, festive: !!def.festive, boss: !!def.boss, badge: def.badge });
+});
+/* check the World 1 melodies too (they are auto-repaired when played, but a broken one should shout) */
+function validateMel() {
+  var bad = [];
+  Object.keys(MEL).forEach(function (k) {
+    MEL[k].split('|').forEach(function (b, i) {
+      var sum = b.trim().split(/\s+/).reduce(function (a, t) { return a + BEATS[t[1] || 'q']; }, 0);
+      if (sum !== 4) bad.push(k + ' bar ' + (i + 1) + ' = ' + sum);
+    });
+  });
+  return bad;
+}
+(function () { var bad = validateMel(); if (bad.length) { try { console.error('World 1 bars not 4 beats: ' + bad.join(', ')); } catch (e) {} } })();
+var SPEEDS = [
+  { id: 'sleepy', name: 'Sleepy', bpm: 50, cat: 'nelly' },
+  { id: 'walking', name: 'Walking', bpm: 66, cat: 'ginger' },
+  { id: 'running', name: 'Running', bpm: 84, cat: 'pepper' }
+];
+/* wait-mode steps for a World 2 song (rests dropped, "move" steps kept) */
+function stepsFromSong(parsed) {
+  var steps = [];
+  parsed.events.forEach(function (e) {
+    if (e.type === 'rest') return;
+    if (e.type === 'move') { steps.push({ type: 'move', hand: e.hand, pos: e.pos, bar: e.bar, beat: 0 }); return; }
+    steps.push({ type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg });
+  });
+  return steps;
+}
+
 /* ==== AUDIO: piano-ish synth, meow, chime ==== */
 var Snd = {
   ctx: null, master: null, failed: false, lastEnd: 0,
@@ -932,6 +1233,31 @@ var Snd = {
       return true;
     });
   },
+
+  /* soft metronome tick: unpitched noise burst, does NOT mute the mic (see Rhythm click filter) */
+  tick: function (accent) {
+    var self = this;
+    return this.safe(function (c) {
+      var t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.03), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      var src = c.createBufferSource(); src.buffer = b;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = accent ? 1900 : 1300; bp.Q.value = 0.8;
+      var g = c.createGain(); g.gain.value = accent ? 0.5 : 0.32;
+      src.connect(bp); bp.connect(g); g.connect(self.master); src.start(t);
+      return true;
+    });
+  },
+  /* the big drum-cat on the "Count with Caty" level */
+  drum: function () {
+    var self = this;
+    return this.safe(function (c) {
+      var t = c.currentTime + 0.005, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g); g.connect(self.master); o.start(t); o.stop(t + 0.32);
+      return true;
+    });
+  },
   chime: function () {
     var self = this;
     [84, 88, 91, 96].forEach(function (m, i) { self.piano(m, 0.5, 0.45, 0.05 + i * 0.12); });
@@ -955,7 +1281,8 @@ function ledgers(d, hand) {
   }
   return out;
 }
-function fixedLayer(vbW) {
+function fixedLayer(vbW, ts, o) {
+  ts = ts || 4; o = o || {};
   var s = '', i;
   for (i = 0; i < 5; i++) {
     s += '<line class="sl" x1="6" x2="' + (vbW - 6) + '" y1="' + (ST.T + i * 14) + '" y2="' + (ST.T + i * 14) + '"/>';
@@ -965,26 +1292,27 @@ function fixedLayer(vbW) {
   s += '<path class="brace" d="M2 ' + ST.T + ' Q-6 ' + (ST.T + 60) + ' 2 ' + ((ST.T + ST.B + 56) / 2) + ' Q-6 ' + (ST.B + 20) + ' 2 ' + (ST.B + 56) + '"/>';
   s += '<g transform="translate(16 ' + ST.T + ')"><path class="clef" d="' + TREBLE_CLEF + '"/></g>';
   s += '<g transform="translate(18 ' + ST.B + ')"><circle class="clefdot" cx="14" cy="14" r="5.5"/><path class="clef" d="M9 14 C 9 2 36 2 36 24 C 36 38 22 50 6 58"/><circle class="clefdot" cx="42" cy="7" r="2.6"/><circle class="clefdot" cx="42" cy="21" r="2.6"/></g>';
-  s += '<text class="ts" x="92" y="' + (ST.T + 25) + '" text-anchor="middle">4</text><text class="ts" x="92" y="' + (ST.T + 53) + '" text-anchor="middle">4</text>';
-  s += '<text class="ts" x="92" y="' + (ST.B + 25) + '" text-anchor="middle">4</text><text class="ts" x="92" y="' + (ST.B + 53) + '" text-anchor="middle">4</text>';
+  s += '<text class="ts" x="92" y="' + (ST.T + 25) + '" text-anchor="middle">' + ts + '</text><text class="ts" x="92" y="' + (ST.T + 53) + '" text-anchor="middle">4</text>';
+  s += '<text class="ts" x="92" y="' + (ST.B + 25) + '" text-anchor="middle">' + ts + '</text><text class="ts" x="92" y="' + (ST.B + 53) + '" text-anchor="middle">4</text>';
   return s;
 }
 /* one note, drawn relative to (0,0)= note centre */
 function noteMarkup(midi, hand, o) {
   o = o || {};
   var d = dia(midi), dur = o.dur || 1, y = yFor(d, hand), s = '';
-  var mid = hand === 'L' ? 22 : 34, up = d < mid, whole = dur >= 4, half = dur === 2;
+  var mid = hand === 'L' ? 22 : 34, up = d < mid, whole = dur >= 4, half = dur === 2 || dur === 3;
   ledgers(d, hand).forEach(function (ld) { s += '<line class="ledger" x1="-17" x2="17" y1="' + (yFor(ld, hand) - y) + '" y2="' + (yFor(ld, hand) - y) + '"/>'; });
   var inner = '';
   if (!o.ghost) inner += '<circle class="halo" r="20"/>';
   if (!whole) inner += '<line class="stem" x1="' + (up ? 9.4 : -9.4) + '" x2="' + (up ? 9.4 : -9.4) + '" y1="' + (up ? -2 : 2) + '" y2="' + (up ? -42 : 42) + '"/>';
   inner += '<ellipse class="head ' + (half || whole ? 'hollow' : 'solid') + '" rx="' + (whole ? 12.5 : 10.5) + '" ry="' + (whole ? 8.5 : 7.5) + '" transform="rotate(' + (whole ? 0 : -20) + ')"/>';
+  if (dur === 3) inner += '<circle class="ndot" cx="' + 19 + '" cy="' + (-1) + '" r="3.2"/>';
   if (NOTE_ACC[midi % 12]) inner += '<text class="acc" x="-24" y="6">♯</text>';
   if (!o.ghost) inner += '<text class="nm" y="4" text-anchor="middle">' + NOTE_LET[midi % 12] + '</text>';
   var chipY, pawY;
   if (hand === 'L') { chipY = (!up && !whole) ? 56 : 24; pawY = chipY + 26; } else { chipY = (up && !whole) ? -56 : -24; pawY = chipY - 27; }
-  if (!o.ghost && o.finger) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + o.finger + '</text></g>';
-  if (!o.ghost) inner += '<g class="paw" transform="translate(0 ' + pawY + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
+  if (!o.ghost && o.finger && !o.nochip) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + o.finger + '</text></g>';
+  if (!o.ghost && !o.nochip) inner += '<g class="paw" transform="translate(0 ' + pawY + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
   return '<g transform="translate(0 ' + y + ')">' + s + '<g class="bnc">' + inner + '</g></g>';
 }
 
@@ -1001,7 +1329,7 @@ Staff.prototype.resize = function () {
   this.vbW = Math.max(560, Math.round(w / h * ST.VH));
   this.svg.setAttribute('viewBox', '0 0 ' + this.vbW + ' ' + ST.VH);
   this.clip.setAttribute('width', this.vbW);
-  this.fixed.innerHTML = fixedLayer(this.vbW);
+  this.fixed.innerHTML = fixedLayer(this.vbW, this.ts);
   this.anchor = Math.min(ST.CLEF + this.vbW * 0.2, 260);
   this.scrollTo(this.cur, true);
 };
@@ -1112,14 +1440,14 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
   save: function () {
     try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { if (this.ok) { this.ok = false; App.toast('Progress cannot be saved in this browser, but you can keep playing!'); } }
   },
-  reset: function () { this.d.stars = {}; this.d.cats = ['caty']; this.save(); }
+  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
 };
 function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
@@ -1204,7 +1532,7 @@ var Mic = {
     this.paint(out.rms, out.live, now);
     for (var i = 0; i < out.events.length; i++) {
       var ev = out.events[i];
-      if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic'); }
+      if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
       else if (ev.type === 'dyad') App.dyad(ev);
     }
   },
@@ -1301,6 +1629,7 @@ function addPeekers(screen) {
     choir: [['bottom', '4%', 'pudding', 3]]
   }[screen] || [];
   if (reduceMotion()) return;
+  if (screen === 'play' && window.Play && Play.mode === 'time') return; // nothing may cover the staff in Play in time
   defs.forEach(function (d) {
     var p = document.createElement('div'); p.className = 'peek ' + d[0];
     if (d[0] === 'bottom' || d[0] === 'top') p.style.left = d[1]; else p.style.top = d[1];
@@ -1367,8 +1696,10 @@ var MapScr = {
   raf: 0, walkers: [],
   badge: ['R', 'R', 'L', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R', 'L', 'R+L'],
   build: function () {
-    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="ttl">' + ICON.paw.replace('class="ico"', 'class="ico" style="width:34px;height:34px;color:#ff8fb0"') + ' Cat Town</div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
+    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="wtabs" id="wTabs"><button class="wtab" data-w="1"><b>World 1</b><small>Cat Town</small></button><button class="wtab" data-w="2"><b>World 2</b><small>Rhythm Road</small></button></div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
+    $$('.wtab', $('#wTabs')).forEach(function (b) { b.addEventListener('click', function () { var w = +b.getAttribute('data-w'); if (Store.d.world === w) return; Store.d.world = w; Store.save(); MapScr.render(); }); });
   },
+  pick: function (lv) { Store.d.world = 2; Store.save(); this.open(); LevelPick.open(lv); },
   layout: function () {
     var port = window.innerHeight > window.innerWidth, pts = [], i;
     var W = port ? 760 : 1100, H = port ? 1100 : 650;
@@ -1414,7 +1745,8 @@ var MapScr = {
     s += '<text text-anchor="middle" y="' + (l2 ? 90 : 96) + '" style="font-size:18.5px">' + l1 + '</text>' + (l2 ? '<text text-anchor="middle" y="110" style="font-size:18.5px">' + l2 + '</text>' : '');
     return s + '</g>';
   },
-  render: function () {
+  render: function () { var w = Store.d.world === 2 ? 2 : 1; $$('.wtab', $('#wTabs')).forEach(function (b) { b.classList.toggle('sel', +b.getAttribute('data-w') === w); }); if (w === 2) this.render2(); else this.render1(); },
+  render1: function () {
     var box = $('#mapbox'); if (!box) return;
     var L = this.layout(), d = this.pathD(L.path), self = this, s = '';
     var nextId = 0; for (var q = 0; q < LEVELS.length; q++) if (!levelStars(LEVELS[q].id)) { nextId = LEVELS[q].id; break; }
@@ -1462,6 +1794,88 @@ var MapScr = {
     this.t0 = performance.now(); this.loop();
     $$('.stop', box).forEach(function (n) { n.addEventListener('click', function () { Play.open(+n.getAttribute('data-lv')); }); });
   },
+  layout2: function () {
+    var port = window.innerHeight > window.innerWidth, n = 12, cols = port ? 3 : 4, rows = port ? 4 : 3, pts = [], i, r, c;
+    var W = port ? 760 : 1100, H = port ? 1100 : 650, mx = port ? 140 : 140, rowGap = port ? 236 : 192, y0 = port ? 124 : 112;
+    var dx = (W - 2 * mx) / (cols - 1);
+    for (i = 0; i < n; i++) { r = Math.floor(i / cols); c = i % cols; if (r % 2) c = cols - 1 - c; pts.push({ x: mx + c * dx, y: y0 + r * rowGap }); }
+    var path = [];
+    for (r = 0; r < rows; r++) {
+      var row = pts.slice(r * cols, Math.min(n, (r + 1) * cols)); row.forEach(function (p) { path.push(p); });
+      if (r < rows - 1) { var last = row[row.length - 1]; path.push({ x: last.x + (r % 2 ? -1 : 1) * (port ? 84 : 92), y: last.y + rowGap / 2 }); }
+    }
+    return { pts: pts, path: path, W: W, H: H, port: port };
+  },
+  svgCat: function (id, x, y, sc, extra) {
+    var spec = CAT_BY[id], inner = catSVG(spec, {}).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    return '<g transform="translate(' + x + ' ' + y + ')"><g class="' + (extra || '') + '" style="transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(' + (-100 * sc) + ' ' + (-250 * sc) + ') scale(' + sc + ')">' + inner + '</g></g></g>';
+  },
+  stone: function (i, lv, p, next) {
+    var cols = ['#ffb3c9', '#9fe0c2', '#ffd978', '#9fcdfa', '#ffc2a0', '#c9b3f5', '#ff9fa3', '#bfe38a', '#8fe0e0', '#ffb7e2', '#b4d4ff', '#ffe08a'], col = cols[i % cols.length];
+    var st = (Store.d.stars2 || {})[lv.id] || 0, words = lv.title.split(' '), l1 = lv.title, l2 = '';
+    if (lv.title.length > 14 && words.length > 1) { var best = 99, bi = 1; for (var k = 1; k < words.length; k++) { var df = Math.abs(words.slice(0, k).join(' ').length - words.slice(k).join(' ').length); if (df < best) { best = df; bi = k; } } l1 = words.slice(0, bi).join(' '); l2 = words.slice(bi).join(' '); }
+    var s = '<g class="stop stone' + (next ? ' next' : '') + '" data-lv="' + lv.id + '" transform="translate(' + p.x + ' ' + p.y + ')">';
+    s += '<rect x="-72" y="-72" width="144" height="190" fill="transparent"/>';
+    s += '<g class="hs"><ellipse cx="0" cy="46" rx="58" ry="11" fill="rgba(40,30,60,.28)"/>';
+    if (lv.boss) {
+      s += '<path d="M-62 -34 Q-62 -62 -34 -62 H34 Q62 -62 62 -34 V40 H-62Z" fill="#8a2f4a" stroke="#4a2030" stroke-width="3.5" stroke-linejoin="round"/><path d="M-50 -50 H50 V34 H-50Z" fill="#ffd978" stroke="#4a2030" stroke-width="3"/><path d="M-50 -50 Q-30 -20 -46 34 H-50Z M50 -50 Q30 -20 46 34 H50Z" fill="#b53a5c"/><path d="M0 -44 L-36 34 H36Z" fill="rgba(255,255,255,.55)"/><g transform="translate(0 -8)"><path d="M0 -15 l4.5 10.5 11.5 1 -8.7 7.6 2.6 11.3 L0 8.5 -9.9 15.4 l2.6 -11.3 -8.7 -7.6 11.5 -1z" fill="#ff5c9a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></g>';
+    } else {
+      s += '<circle r="46" fill="' + col + '" stroke="#5b4a6e" stroke-width="4"/><circle r="36" fill="rgba(255,255,255,.35)"/><path d="M-34 -18 Q0 -48 34 -18" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-linecap="round"/>';
+      if (lv.tap) s += '<g transform="translate(0 4)"><ellipse cy="-14" rx="24" ry="9" fill="#fff3d6" stroke="#5b4a6e" stroke-width="3"/><path d="M-24 -14 V12 Q0 24 24 12 V-14" fill="#e8453c" stroke="#5b4a6e" stroke-width="3"/><path d="M-9 -26 l-14 -12 M9 -26 l14 -12" stroke="#8a5a3a" stroke-width="4" stroke-linecap="round"/></g>';
+      else s += '<g transform="translate(-2 4)"><path d="M-8 18 V-24 l26 -7 V12" fill="none" stroke="#4a3a5e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-15" cy="19" rx="11" ry="8.5" fill="#4a3a5e" transform="rotate(-18 -15 19)"/><ellipse cx="11" cy="12" rx="11" ry="8.5" fill="#4a3a5e" transform="rotate(-18 11 12)"/></g>';
+    }
+    s += '</g>';
+    s += '<g transform="translate(' + (lv.boss ? 56 : 40) + ' -52)"><circle r="19" fill="#ff5c9a" stroke="#fff" stroke-width="3.5"/><text class="num" text-anchor="middle" y="7">' + lv.id + '</text></g>';
+    var b = lv.badge, bc = b === 'TAP' ? '#f59a2e' : '#8a6bd6';
+    s += '<g transform="translate(-42 -54)"><rect x="-' + (b.length > 1 ? 25 : 14) + '" y="-13" width="' + (b.length > 1 ? 50 : 28) + '" height="26" rx="13" fill="' + bc + '" stroke="#fff" stroke-width="3"/><text text-anchor="middle" y="6" style="fill:#fff;font-size:15px">' + b + '</text></g>';
+    for (var j = 0; j < 3; j++) s += '<g transform="translate(' + (-30 + j * 30) + ' 70) scale(.62)"><path d="M0 -17 l5 11.5 12.5 1.2 -9.4 8.4 2.8 12.4 L0 10 -10.9 16.5 l2.8 -12.4 -9.4 -8.4 L-5 -5.5z" fill="' + (j < st ? '#ffc928' : '#efe2cf') + '" stroke="' + (j < st ? '#e3a100' : '#cdb99f') + '" stroke-width="3" stroke-linejoin="round"/></g>';
+    s += '<text text-anchor="middle" y="' + (l2 ? 92 : 98) + '" style="font-size:18.5px">' + l1 + '</text>' + (l2 ? '<text text-anchor="middle" y="112" style="font-size:18.5px">' + l2 + '</text>' : '');
+    return s + '</g>';
+  },
+  render2: function () {
+    var box = $('#mapbox'); if (!box) return; cancelAnimationFrame(this.raf);
+    var L = this.layout2(), d = this.pathD(L.path), self = this, s = '', i;
+    var nextId = 0; for (var q = 0; q < LEVELS2.length; q++) if (!((Store.d.stars2 || {})[LEVELS2[q].id])) { nextId = LEVELS2[q].id; break; }
+    s += '<svg class="map map2" viewBox="0 0 ' + L.W + ' ' + L.H + '" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9e8"/><stop offset="1" stop-color="#fff0c9"/></linearGradient></defs>';
+    s += '<rect width="' + L.W + '" height="' + L.H + '" fill="#e9d9ff"/>';
+    s += '<rect x="26" y="30" width="' + (L.W - 52) + '" height="' + (L.H - 60) + '" rx="120" fill="url(#sky2)" stroke="#c9b3f5" stroke-width="16"/>';
+    // piano keys along the bottom edge
+    var kw = 36, kn = Math.floor((L.W - 140) / kw), kx = (L.W - kn * kw) / 2, ky = L.H - 52;
+    for (i = 0; i < kn; i++) s += '<rect x="' + (kx + i * kw) + '" y="' + ky + '" width="' + (kw - 3) + '" height="22" rx="6" fill="#fff" stroke="#c9b3f5" stroke-width="2.5" opacity=".85"/>' + ([1, 2, 4, 5, 6].indexOf(i % 7) >= 0 ? '<rect x="' + (kx + i * kw + kw * 0.65) + '" y="' + ky + '" width="' + (kw * 0.6) + '" height="13" rx="3" fill="#6b5a86" opacity=".85"/>' : '');
+    // floating notes
+    [[90, 80, 0], [L.W - 110, L.H * 0.32, 1.1], [L.W * 0.5, L.H * 0.06 + 40, 2.1], [70, L.H * 0.62, 0.6], [L.W - 80, L.H * 0.78, 1.6]].forEach(function (n) {
+      s += '<g transform="translate(' + n[0] + ' ' + n[1] + ')"><g class="mapnote" style="animation-delay:-' + n[2] + 's"><path d="M-5 14 V-12 l15 -4 V8" fill="none" stroke="#b58cff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-9" cy="15" rx="7" ry="5.5" fill="#b58cff"/><ellipse cx="6" cy="9" rx="7" ry="5.5" fill="#b58cff"/></g></g>';
+    });
+    // the road
+    s += '<path d="' + d + '" fill="none" stroke="#4d4260" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="#6c6080" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="#ffd23f" stroke-width="4.5" stroke-dasharray="16 14" stroke-linecap="round"/>';
+    s += '<path id="mapPath" d="' + d + '" fill="none" stroke="none"/><g id="pawtrail"></g>';
+    // decor between stops: metronome tower and drum cats
+    var P = L.pts, mid = function (a, b2, dy) { return { x: (P[a].x + P[b2].x) / 2, y: (P[a].y + P[b2].y) / 2 + dy }; };
+    var tw = mid(1, 2, 126);
+    s += '<g transform="translate(' + tw.x + ' ' + tw.y + ')"><g class="tower"><path d="M-26 0 L-14 -92 H14 L26 0Z" fill="#d9a066" stroke="#6b4a2a" stroke-width="3.5" stroke-linejoin="round"/><path d="M-19 -40 H19 M-16 -66 H16" stroke="#b97b34" stroke-width="3"/><rect x="-30" y="-6" width="60" height="12" rx="5" fill="#8a5a3a" stroke="#6b4a2a" stroke-width="3"/><g class="pendulum" style="transform-box:view-box;transform-origin:0 -8px"><path d="M0 -8 L0 -88" stroke="#333" stroke-width="4" stroke-linecap="round"/><rect x="-7" y="-62" width="14" height="14" rx="3" fill="#e8453c" stroke="#333" stroke-width="2.5"/></g><circle cy="-96" r="7" fill="#ffd23f" stroke="#6b4a2a" stroke-width="3"/></g></g>';
+    [mid(5, 6, 124), mid(9, 10, 124)].forEach(function (m, k) { s += self.svgCat(k ? 'jax' : 'drummer', m.x - 22, m.y, .3, 'drumbob') + '<g transform="translate(' + (m.x + 26) + ' ' + (m.y - 2) + ')"><rect x="-17" y="-22" width="34" height="22" rx="5" fill="#e8453c" stroke="#6b4a4a" stroke-width="2.5"/><ellipse cy="-22" rx="17" ry="6" fill="#fff3d6" stroke="#6b4a4a" stroke-width="2.5"/></g>'; });
+    LEVELS2.forEach(function (lv, k) { s += self.stone(k, lv, L.pts[k], lv.id === nextId); });
+    s += '<g id="walkers"></g></svg>';
+    box.innerHTML = s;
+    var pe = $('#mapPath', box), tr = $('#pawtrail', box);
+    try {
+      var len = pe.getTotalLength(), h = '';
+      for (var a = 40, k2 = 0; a < len - 20; a += 70, k2++) {
+        var pt = pe.getPointAtLength(a), pt2 = pe.getPointAtLength(a + 2), ang = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+        h += '<g transform="translate(' + pt.x + ' ' + pt.y + ') rotate(' + ang + ')" opacity=".5"><path d="M-5 -9 V9 M0 -9 V9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>';
+      }
+      tr.innerHTML = h; this.pe = pe; this.len = len;
+      this.walkers = [['drummer', 0.0, 1, 50], ['clementine', 0.5, -1, 40], ['tiger', 0.28, 1, 34]].map(function (w) {
+        var spec = CAT_BY[w[0]], inner = catSVG(spec, {}).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+        var g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'mapcat');
+        g.innerHTML = '<g class="walk anim" style="transform-box:fill-box;transform-origin:50% 100%;animation:walkbob .5s ease-in-out infinite"><g transform="translate(-31 -76) scale(.31)">' + inner + '</g></g>';
+        $('#walkers', box).appendChild(g);
+        return { g: g, s: w[1] * len, dir: w[2], v: w[3] };
+      });
+    } catch (e) { this.walkers = []; }
+    this.loop();
+    $$('.stop', box).forEach(function (n) { n.addEventListener('click', function () { LevelPick.open(LEVELS2[+n.getAttribute('data-lv') - 1]); }); });
+  },
   loop: function () {
     var self = this; cancelAnimationFrame(this.raf);
     var last = performance.now();
@@ -1487,15 +1901,17 @@ var Coll = {
   build: function () { $('#s-coll').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="ttl">Cat Collection <span id="collCount" style="font-size:20px;opacity:.7"></span></div><div class="sp"><button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="collgrid" id="collGrid"></div>'; },
   open: function () {
     var h = '', n = 0;
-    CATS.forEach(function (c) {
+    var one = function (c) {
       var have = Store.d.cats.indexOf(c.id) >= 0; if (have) n++;
       h += '<div class="stk' + (have ? '' : ' locked') + '" data-cat="' + c.id + '">' + catEl(c.id, { cls: have ? '' : 'sil' }) + (have ? '' : '<div class="q">?</div>') + '<div class="nm2">' + (have ? c.name : '???') + '</div></div>';
-    });
-    $('#collGrid').innerHTML = h; $('#collCount').textContent = n + ' / ' + CATS.length;
+    };
+    CATS.forEach(one);
+    h += '<div class="collsep">Rhythm Road cats</div>'; CATS2.forEach(one);
+    $('#collGrid').innerHTML = h; $('#collCount').textContent = n + ' / ' + (CATS.length + CATS2.length);
     $$('.stk', $('#collGrid')).forEach(function (s) {
       s.addEventListener('click', function () {
         var id = s.getAttribute('data-cat');
-        if (Store.d.cats.indexOf(id) < 0) { App.toast('Finish a song or feed the kitties to find this cat!'); return; }
+        if (Store.d.cats.indexOf(id) < 0) { App.toast('Finish a song or feed the kitties to find this cat! The Rhythm Road cats come from World 2.'); return; }
         var w = s.querySelector('.catwrap'); w.classList.add('anim'); mood(w, 'jump', 900); mood(w, 'happy', 1600); Snd.meow(); Mic.ignore(700);
         if (Mic.state !== 'on') {}
         spawnHearts(centerOf(s).x, centerOf(s).y - 30, 4);
@@ -1515,10 +1931,15 @@ var Celeb = {
     var card = '<div class="ovcard">' +
       '<div style="display:flex;align-items:center;gap:16px">' + catEl('caty', { anim: true, cls: 'dance happy', acc: o.festive ? 'santa' : undefined, style: 'width:120px;height:150px' }) + '<div><h2>' + o.title + '</h2></div></div>' +
       (o.stars ? '<div class="starsrow">' + [1, 2, 3].map(function (i) { return ICON.star.replace('class="ico"', 'class="ico' + (i <= o.stars ? ' on' : '') + '"'); }).join('') + '</div>' : '') +
-      (o.line ? '<p>' + o.line + '</p>' : '') +
+      (o.line ? '<p>' + o.line + '</p>' : '') + (o.extra || '') +
       (unl ? '<div class="sticker">' + catEl(unl.id, { view: 'head' }) + '<div>New sticker!<br><span style="color:#ff5c9a">' + unl.name + '</span></div></div>' : '') +
       '<div class="btns">' + o.buttons.map(function (b, i) { return '<button class="btn ' + b.cls + '" data-ci="' + i + '">' + b.label + '</button>'; }).join('') + '</div></div>';
-    var ov = $('#ovEnd'); ov.innerHTML = '<div class="celeb" id="confL"></div><div class="celeb" style="z-index:39"><div class="parade">' + par + '</div></div>' + card; ov.classList.add('show');
+    var ov = $('#ovEnd'), stage = '';
+    if (o.stage) { // big concert: stage, spotlights and every cat you have in the audience
+      var aud = ''; Store.d.cats.forEach(function (id, i) { aud += '<div class="aud" style="animation-delay:' + (-(i % 5) * .13) + 's">' + catEl(id, { view: 'head', cls: 'dance' }) + '</div>'; });
+      stage = '<div class="celeb stagefx"><div class="curtain l"></div><div class="curtain r"></div><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="stagefloor"></div><div class="audience">' + aud + '</div></div>';
+    }
+    ov.innerHTML = stage + '<div class="celeb" id="confL"></div>' + (o.stage ? '' : '<div class="celeb" style="z-index:39"><div class="parade">' + par + '</div></div>') + card; ov.classList.add('show'); ov.classList.toggle('stagemode', !!o.stage);
     $$('.btn', ov).forEach(function (b) { b.addEventListener('click', function () { Celeb.hide(); o.buttons[+b.getAttribute('data-ci')].fn(); }); });
     this.confetti(); clearInterval(this.timer); this.timer = setInterval(function () { Celeb.confetti(); }, 3600);
     Mic.ignore(1400); Snd.meow(); setTimeout(function () { Snd.chime(); }, 450); setTimeout(function () { Snd.meow(); }, 1400);
@@ -1529,7 +1950,7 @@ var Celeb = {
     for (var i = 0; i < (reduceMotion() ? 8 : 34); i++) h += '<div class="conf" style="left:' + rnd(0, 100) + '%;color:' + pick(cols) + ';--d:' + rnd(2.6, 4.6) + 's;--dl:' + rnd(0, 1.4) + 's;--dx:' + rnd(-140, 140) + 'px;--rot:' + rnd(-540, 540) + 'deg">' + pick(shapes) + '</div>';
     L.innerHTML = h;
   },
-  hide: function () { clearInterval(this.timer); var ov = $('#ovEnd'); ov.classList.remove('show'); ov.innerHTML = ''; }
+  hide: function () { clearInterval(this.timer); var ov = $('#ovEnd'); ov.classList.remove('show', 'stagemode'); ov.innerHTML = ''; }
 };
 
 /* ---------------- SETTINGS (dad) ---------------- */
@@ -1539,6 +1960,9 @@ var Settings = {
     ov.innerHTML = '<div class="ovcard setcard"><h2>Dad settings</h2>' +
       '<div class="row"><div>Note names<small>Show letters inside the note heads</small></div><div class="tog' + (d.names ? ' on' : '') + '" data-tog="names" role="switch"></div></div>' +
       '<div class="row"><div>Strict octave<small>Off: any octave of the right note is fine</small></div><div class="tog' + (d.strict ? ' on' : '') + '" data-tog="strict" role="switch"></div></div>' +
+      '<div class="row"><div>Timing delay<small id="latTxt">' + (d.lat === undefined ? 90 : d.lat) + ' ms: how long the iPad takes to hear a note (for Play in time)</small></div><input type="range" id="lat" min="0" max="250" step="5" value="' + (d.lat === undefined ? 90 : d.lat) + '"></div>' +
+      '<div class="row"><div>Auto-tune timing<small>Play any key on 8 beats and the delay sets itself</small></div><button class="btn sky" id="tuneOpen">Auto-tune</button></div>' +
+      '<div class="row"><div>Click sound<small>A soft tick on every beat. Off by default because the mic could hear it</small></div><div class="tog' + (d.click ? ' on' : '') + '" data-tog="click" role="switch"></div></div>' +
       '<div class="row"><div>Mic sensitivity<small>Higher hears softer notes</small></div><input type="range" id="sens" min="1" max="10" step="1" value="' + d.sens + '"></div>' +
       '<div><div class="row" style="min-height:56px"><div>Test the mic<small id="testState"></small></div><button class="btn mint" id="testBtn" data-act="mic">' + ICON.mic + 'Turn on ears</button></div>' +
       '<div class="testbox" id="testLive"><div class="big" id="testNote">--</div><div class="lv"><div style="font-weight:800;font-size:20px" id="testFreq">Play a key on the piano</div><div class="lvbar" style="margin-top:8px"><i id="testBar"></i><b id="testGate"></b></div><div style="font-size:14px;margin-top:4px;opacity:.75"><span id="testLvTxt"></span> (red line = quietest sound it will hear)</div></div></div></div>' +
@@ -1547,6 +1971,8 @@ var Settings = {
       '<div class="btns"><button class="btn butter" id="setDone" style="min-width:180px">Done</button></div></div>';
     ov.classList.add('show'); this.sync();
     $$('.tog', ov).forEach(function (t) { t.addEventListener('click', function () { var k = t.getAttribute('data-tog'); Store.d[k] = !Store.d[k]; Store.save(); t.classList.toggle('on', Store.d[k]); App.applyPrefs(); }); });
+    $('#lat').addEventListener('input', function (e) { Store.d.lat = +e.target.value; Store.save(); $('#latTxt').textContent = Store.d.lat + ' ms: how long the iPad takes to hear a note (for Play in time)'; });
+    $('#tuneOpen').addEventListener('click', function () { Tune.open(); });
     $('#sens').addEventListener('input', function (e) { Store.d.sens = +e.target.value; Store.save(); Mic.setGate(); });
     $('#setDone').addEventListener('click', function () { Settings.close(); });
     $('#resetBtn').addEventListener('click', function () {
@@ -1564,6 +1990,456 @@ var Settings = {
 };
 App.applyPrefs = function () { if (Play.kb) Play.kb.setNames(Store.d.names); if (Play.staff) Play.staff.setNames(Store.d.names); if (Feed.kb) Feed.kb.setNames(Store.d.names); if (Choir.kb) Choir.kb.setNames(true); };
 
+/* ==== RHYTHM ROAD: rhythm staff, timing engine, level picker, auto-tune ==== */
+var RS = { U: 60, VH: 296, LANE: 238, HOLD: 262, MOVEW: 150 };
+var PERFECT = 0.18, GOOD = 0.35, MAXWIN = 0.75;
+
+function pawG(fill, stroke, sc, dash) {
+  var a = 'fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8"' + (dash ? ' stroke-dasharray="3 3"' : '');
+  return '<g transform="scale(' + sc + ')"><ellipse cy="5" rx="9.5" ry="8" ' + a + '/><circle cx="-11.5" cy="-3.5" r="4.2" ' + a + '/><circle cx="-4" cy="-11" r="4.2" ' + a + '/><circle cx="4" cy="-11" r="4.2" ' + a + '/><circle cx="11.5" cy="-3.5" r="4.2" ' + a + '/></g>';
+}
+function napCatSVG(dur) {
+  var w = dur >= 2 ? 1.18 : 1;
+  return '<g class="napcat" transform="scale(' + w + ')"><ellipse cx="0" cy="9" rx="24" ry="12" fill="#c9a37a"/><ellipse cx="-14" cy="3" rx="12" ry="10" fill="#c9a37a"/><path d="M-24 -3 l2 -10 l8 7z M-6 -3 l-1 -10 l-8 7z" fill="#c9a37a"/><path d="M-20 3 q3 3.2 6.4 0 M-12 3 q3 3.2 6.4 0" stroke="#5b3b3b" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="-14" cy="8" rx="2.6" ry="1.8" fill="#e58aa0"/><path d="M8 4 q10 -3 14 4" stroke="#b08a60" stroke-width="5" fill="none" stroke-linecap="round"/><text class="zz z1" x="8" y="-8">z</text><text class="zz z2" x="19" y="-18">Z</text></g>';
+}
+function fixedTap(vbW) {
+  var s = '<line class="sl bar" x1="8" x2="8" y1="' + (ST.T + 24) + '" y2="' + (ST.B + 32) + '"/>';
+  s += '<line class="sl thick" x1="22" x2="' + (vbW - 6) + '" y1="132" y2="132"/>';
+  s += '<g transform="translate(30 90)"><rect x="-3" y="0" width="7" height="84" rx="3" fill="#4a3535"/><rect x="12" y="0" width="7" height="84" rx="3" fill="#4a3535"/></g>';
+  s += '<text class="ts" x="84" y="116" text-anchor="middle">4</text><text class="ts" x="84" y="150" text-anchor="middle">4</text>';
+  return s;
+}
+
+/* ---------- the staff used in "Play in time" ---------- */
+function RStaff(el) {
+  this.el = el; this.vbW = 1000; this.pg = 0; this.pages = []; this.evs = []; this.ts = 4; this.xs = [];
+  el.innerHTML = '<svg class="staffsvg rstaff" viewBox="0 0 1000 ' + RS.VH + '" preserveAspectRatio="xMinYMid meet"><defs><clipPath id="rclip"><rect x="' + ST.CLEF + '" y="-20" width="2000" height="' + (RS.VH + 40) + '"/></clipPath></defs><g class="fixed"></g><g clip-path="url(#rclip)"><g class="scroll"></g></g></svg>';
+  this.svg = el.firstChild; this.fixed = this.svg.querySelector('.fixed'); this.scroll = this.svg.querySelector('.scroll'); this.clip = this.svg.querySelector('#rclip rect');
+}
+RStaff.prototype.gapAt = function (beat) { var n = 0; this.moves.forEach(function (m) { if (m.beat <= beat) n++; }); return RS.MOVEW * n; };
+RStaff.prototype.gapStrict = function (beat) { var n = 0; this.moves.forEach(function (m) { if (m.beat < beat) n++; }); return RS.MOVEW * n; };
+RStaff.prototype.xAtBeat = function (b, passed) { return b * RS.U + RS.U / 2 + RS.MOVEW * passed; };
+RStaff.prototype.resize = function () {
+  var w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return;
+  this.vbW = Math.max(560, Math.round(w / h * RS.VH));
+  this.svg.setAttribute('viewBox', '0 0 ' + this.vbW + ' ' + RS.VH); this.clip.setAttribute('width', this.vbW);
+  this.fixed.innerHTML = this.tap ? fixedTap(this.vbW) : fixedLayer(this.vbW, this.ts);
+  this.makePages(); this.goPage(this.pg, true);
+};
+RStaff.prototype.makePages = function () {
+  var ts = this.ts, U = RS.U, barW = ts * U, contentW = this.vbW - ST.CLEF - 30, per = Math.max(1, Math.floor(contentW / barW)), self = this;
+  this.pages = []; var nBars = this.total / ts, segStart = 0, seg = 0, bounds = [];
+  this.moves.forEach(function (m) { bounds.push(m.beat / ts); });
+  bounds.push(nBars);
+  bounds.forEach(function (end) {
+    for (var k = segStart; k < end; k += per) self.pages.push({ b0: k * ts, b1: Math.min(end, k + per) * ts, x0: k * ts * U + self.gapAt(k * ts), seg: seg });
+    segStart = end; seg++;
+  });
+  this.per = per;
+};
+RStaff.prototype.pageFor = function (t, passed) {
+  var best = 0; for (var i = 0; i < this.pages.length; i++) { var p = this.pages[i]; if (p.seg <= passed && p.b0 <= t + 0.4) best = i; }
+  return best;
+};
+RStaff.prototype.goPage = function (i, instant, ms) {
+  var p = this.pages[i]; if (!p) return; this.pg = i;
+  this.scroll.style.transition = instant ? 'none' : 'transform ' + (ms || 450) + 'ms cubic-bezier(.4,0,.2,1)';
+  this.scroll.style.transform = 'translateX(' + (ST.CLEF + 14 - p.x0) + 'px)';
+};
+RStaff.prototype.load = function (all, ts, total, tap) {
+  var self = this, U = RS.U, h = '';
+  this.ts = ts; this.total = total; this.tap = !!tap; this.all = all; this.moves = all.filter(function (e) { return e.type === 'move'; }); this.nodes = {};
+  var nBars = total / ts, k;
+  for (k = 1; k < nBars; k++) {
+    var b = k * ts, xa = b * U + this.gapStrict(b), xb = b * U + this.gapAt(b);
+    h += '<line class="barline" x1="' + xb + '" x2="' + xb + '" y1="' + (tap ? ST.T + 24 : ST.T) + '" y2="' + (tap ? ST.B + 32 : ST.B + 56) + '"/>';
+    if (xa !== xb) h += '<line class="barline thick" x1="' + xa + '" x2="' + xa + '" y1="' + ST.T + '" y2="' + (ST.B + 56) + '"/>';
+  }
+  var endX = total * U + this.gapAt(total);
+  h += '<line class="barline" x1="' + (endX - 7) + '" x2="' + (endX - 7) + '" y1="' + (tap ? ST.T + 24 : ST.T) + '" y2="' + (tap ? ST.B + 32 : ST.B + 56) + '"/><line class="barline thick" x1="' + endX + '" x2="' + endX + '" y1="' + (tap ? ST.T + 24 : ST.T) + '" y2="' + (tap ? ST.B + 32 : ST.B + 56) + '"/>';
+  // small beat numbers above the staff (1 2 3 4 ...)
+  for (k = 0; k < total; k++) {
+    var bx = k * U + U / 2 + this.gapAt(k);
+    h += '<text class="bnum' + (k % ts === 0 ? ' one' : '') + '" x="' + bx + '" y="40" text-anchor="middle">' + (k % ts + 1) + '</text>';
+  }
+  all.forEach(function (e, i) {
+    if (e.type === 'move') {
+      var mx = e.beat * U + self.gapStrict(e.beat) + RS.MOVEW / 2;
+      h += '<g class="mv" data-i="' + i + '" transform="translate(' + mx + ' ' + (ST.T + 88) + ')"><line class="mvline" x1="0" x2="0" y1="-90" y2="96"/><g class="mvico"><rect x="-52" y="-30" width="104" height="60" rx="18" class="mvbg"/><g transform="translate(-34 -2) scale(.8)" class="mvpaw"><ellipse cy="5" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="4"/><circle cx="-3.5" cy="-10" r="4"/><circle cx="3.5" cy="-10" r="4"/><circle cx="10" cy="-4" r="4"/></g><text x="12" y="-2" class="mvt" text-anchor="middle">Move</text><text x="12" y="16" class="mvt" text-anchor="middle">hands!</text></g></g>';
+      return;
+    }
+    var x = e.beat * U + U / 2 + self.gapAt(e.beat); e.x = x;
+    if (e.type === 'rest') {
+      h += '<g class="rest" data-i="' + i + '" transform="translate(' + (x + (e.dur - 1) * U / 2 - 4) + ' ' + (tap ? 132 : 132) + ')">' + napCatSVG(e.dur) + '</g>';
+      return;
+    }
+    var g = '<g class="nt rn" data-i="' + i + '" transform="translate(' + x + ' 0)">';
+    if (tap) g += '<g transform="translate(0 42)"><g class="np R">' + noteMarkup(71, 'R', { dur: e.dur, nochip: true }) + '</g></g>';
+    else {
+      if (e.notes.length === 2) g += '<line class="tie" x1="0" x2="0" y1="' + (yFor(dia(e.notes[1]), 'R') + 12) + '" y2="' + (yFor(dia(e.notes[0]), 'L') - 12) + '"/>';
+      e.notes.forEach(function (m, j) { g += '<g class="np ' + e.hands[j] + '">' + noteMarkup(m, e.hands[j], { dur: e.dur, nochip: true }) + '</g>'; });
+    }
+    g += '</g>';
+    // lane under the notes: finger chips that turn into paw stamps
+    g += '<g class="lane" data-i="' + i + '" transform="translate(' + x + ' ' + RS.LANE + ')">';
+    if (tap) g += '<g class="chips"><circle class="tapdot" r="11"/></g>';
+    else { g += '<g class="chips">'; e.notes.forEach(function (m, j) { var dx = e.notes.length === 2 ? (e.hands[j] === 'L' ? -15 : 15) : 0; g += '<g class="fnum ' + e.hands[j] + '" transform="translate(' + dx + ' 0)"><circle r="12"/><text y="5.5" text-anchor="middle">' + e.fingers[j] + '</text></g>'; }); g += '</g>'; }
+    g += '<g class="stampslot"></g></g>';
+    if (e.dur >= 2) {
+      var W = e.dur * U - 12, label = ''; for (var q = 1; q <= e.dur; q++) label += (q > 1 ? '-' : '') + q;
+      g += '<g class="hbar" data-i="' + i + '" transform="translate(' + (x - U / 2 + 6) + ' ' + RS.HOLD + ')"><rect class="hbg" width="' + W + '" height="30" rx="15"/><rect class="hfill" width="0" height="30" rx="15" data-w="' + W + '"/><text class="htx" x="' + (W / 2) + '" y="22" text-anchor="middle">' + label + '</text></g>';
+    }
+    h += g;
+  });
+  h += '<g class="ph" id="rph"><rect x="-3.5" y="14" width="7" height="' + (RS.VH - 22) + '" rx="3.5"/><circle cy="14" r="9"/></g>';
+  this.scroll.innerHTML = h;
+  this.ph = this.scroll.querySelector('#rph');
+  [].forEach.call(this.scroll.querySelectorAll('[data-i]'), function (n) { var i = n.getAttribute('data-i'), c = n.getAttribute('class').split(' ')[0]; (self.nodes[i] = self.nodes[i] || {})[c] = n; });
+  this.svg.classList.toggle('names', Store.d.names);
+  this.pg = 0; this.resize();
+};
+RStaff.prototype.setPlayhead = function (x) { if (this.ph) this.ph.setAttribute('transform', 'translate(' + x.toFixed(1) + ' 0)'); };
+RStaff.prototype.stamp = function (i, kind, ev) {
+  var n = this.nodes[i]; if (!n) return;
+  var lane = n.lane, slot = lane.querySelector('.stampslot'), chips = lane.querySelector('.chips'), s = '';
+  if (kind === 'perfect') s = pawG('#ffc928', '#e3a100', 1.05);
+  else if (kind === 'good') s = pawG('#ff8fb0', '#e0557f', 1);
+  else if (kind === 'missed') s = pawG('#e4dfe6', '#b8b0bd', .95, true);
+  else { var txt = kind === 'early' ? 'a bit early' : 'a bit late'; s = '<rect x="-36" y="-12" width="72" height="24" rx="12" class="tagbg"/><text class="tagtx" y="5" text-anchor="middle">' + txt + '</text>'; }
+  slot.innerHTML = '<g class="stamp ' + kind + '"><g class="stampin">' + s + '</g></g>';
+  if (chips) chips.style.display = 'none';
+  var nt = n.nt; if (nt) { nt.classList.remove('cur'); nt.classList.add(kind === 'missed' ? 'miss' : 'done', 'j-' + kind); if (kind !== 'missed') [].forEach.call(nt.querySelectorAll('.bnc'), function (b) { b.classList.remove('hit'); void b.getBoundingClientRect(); b.classList.add('hit'); }); }
+  var hb = n.hbar; if (hb) hb.classList.add(kind === 'missed' ? 'miss' : 'hit');
+};
+RStaff.prototype.markPlayed = function (i) { var n = this.nodes[i]; if (n && n.nt) { n.nt.classList.add('done'); [].forEach.call(n.nt.querySelectorAll('.bnc'), function (b) { b.classList.remove('hit'); void b.getBoundingClientRect(); b.classList.add('hit'); }); } if (n && n.hbar) n.hbar.classList.add('hit'); };
+RStaff.prototype.ghost = function (i, midi) {
+  var e = this.all[i]; if (!e || e.x === undefined) return;
+  var g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'ghost'); g.setAttribute('transform', 'translate(' + (e.x + 4) + ' 0)');
+  g.innerHTML = '<g class="np G">' + noteMarkup(midi, midi >= 60 ? 'R' : 'L', { ghost: true, dur: 1 }) + '</g>';
+  this.scroll.appendChild(g); setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 1500);
+};
+RStaff.prototype.setCur = function (i) {
+  if (this.curI !== undefined && this.nodes[this.curI] && this.nodes[this.curI].nt) this.nodes[this.curI].nt.classList.remove('cur');
+  this.curI = i;
+  if (i !== undefined && i !== null && this.nodes[i] && this.nodes[i].nt) { var c = this.nodes[i].nt; if (!c.classList.contains('done') && !c.classList.contains('miss')) c.classList.add('cur'); }
+};
+RStaff.prototype.setHold = function (i, p) {
+  var n = this.nodes[i]; if (!n || !n.hbar) return; var f = n.hbar.querySelector('.hfill'); f.setAttribute('width', (Math.max(0, Math.min(1, p)) * +f.getAttribute('data-w')).toFixed(1));
+};
+RStaff.prototype.bounceRest = function (i) { var n = this.nodes[i]; if (n && n.rest) { n.rest.classList.remove('nap'); void n.rest.getBoundingClientRect(); n.rest.classList.add('nap'); } };
+RStaff.prototype.setNames = function (b) { this.svg.classList.toggle('names', b); };
+
+/* ---------- the engine ---------- */
+var Rhythm = {
+  state: 'idle', lv: null, ts: 4, bpm: 50, beatMs: 1200, startMs: 0, pausedBeat: 0, cEnd: 0, mvPassed: 0, lastBeat: -999, lastCount: -1, raf: 0, timers: [],
+  all: [], evs: [], moves: [], counts: { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }, ticks: [], acc: [], lastOnsetMs: 0, demo: false, curI: null, finished: false, wrong: 0,
+  speedOf: function (id) { var sid = (Store.d.speed || {})[id] || 'sleepy'; return SPEEDS.filter(function (s) { return s.id === sid; })[0] || SPEEDS[0]; },
+  setSpeed: function (id, sid) { Store.d.speed = Store.d.speed || {}; Store.d.speed[id] = sid; Store.save(); },
+  isOn: function () { return Play.active && Play.mode === 'time'; },
+  clock: function () {
+    if (this.state === 'count' || this.state === 'play') return (performance.now() - this.startMs) / this.beatMs;
+    return this.pausedBeat;
+  },
+  mkStaff: function () { if (!this.rs) { this.rs = new RStaff($('#pRStaff')); var self = this; if (window.ResizeObserver) new ResizeObserver(function () { if (App.screen === 'play' && Play.mode === 'time') self.rs.resize(); }).observe($('#pStaff')); } return this.rs; },
+  stopAll: function () {
+    cancelAnimationFrame(this.raf); this.timers.forEach(clearTimeout); this.timers = []; this.state = 'idle';
+    Mic.setTargets(null); Play.closeMove(true);
+    var c = $('#pCount'); if (c) c.classList.remove('show');
+  },
+  /* ---- start a run ---- */
+  begin: function (lv, o) {
+    o = o || {}; this.stopAll();
+    var self = this, sp = this.speedOf(lv.id);
+    this.lv = lv; this.ts = lv.song.ts; this.tap = lv.tap; this.sp = sp; this.bpm = sp.bpm; this.beatMs = 60000 / sp.bpm; this.demo = !!o.demo;
+    this.all = lv.parsed.events.map(function (e) { var c = {}; for (var k in e) c[k] = e[k]; return c; });
+    this.evs = []; this.all.forEach(function (e, i) { e.i = i; if (e.type === 'note') { e.res = null; self.evs.push(e); } });
+    this.moves = this.all.filter(function (e) { return e.type === 'move'; });
+    this.total = lv.parsed.totalBeats; this.counts = { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }; this.wrong = 0; this.finished = false;
+    this.mvPassed = 0; this.cEnd = 0; this.lastBeat = -999; this.lastCount = -1; this.curI = null; this.acc = []; this.lastOnsetMs = 0; this.missPtr = 0; this.napSeen = {};
+    this.pausedBeat = -this.ts;
+    var rs = this.mkStaff(); rs.load(this.all, this.ts, this.total, this.tap); rs.setPlayhead(rs.xAtBeat(0, 0));
+    this.drawBeatRow(); this.pos = lv.song.pos; this.setPos();
+    $('#pCount').classList.remove('show');
+    var spc = $('#spdChip'); if (spc) spc.innerHTML = catEl(sp.cat, { view: 'head' }) + '<span>' + sp.name + ' · ' + sp.bpm + '</span>';
+    if (this.demo) Play.say('Listen to me count and play!');
+    else Play.say(this.tap ? 'Tap the drum on every beat!' : 'Get ready to count!');
+    this.state = 'ready';
+    this.timers.push(setTimeout(function () { self.countIn(0); }, this.demo ? 700 : 1300));
+    this.loop();
+  },
+  restart: function () { if (!this.lv) return; this.begin(this.lv, { demo: false }); },
+  setPos: function () {
+    var h = this.pos ? ['L', 'R'] : []; Play.kb.setPos(this.pos ? posList(this.pos, h) : []);
+    $('#pKb').classList.toggle('hide', !!this.tap);
+  },
+  drawBeatRow: function () {
+    var h = '<div class="metro" id="pMetro">' + catEl(this.lv.song.tap ? 'drummer' : 'metronome', { view: 'head' }) + '<i class="pend"></i></div><div class="beats" id="pBeats">';
+    for (var i = 1; i <= this.ts; i++) h += '<div class="bn' + (i === 1 ? ' one' : '') + '" data-n="' + i + '">' + i + '</div>';
+    $('#pBeat').innerHTML = h + '</div><button class="spdchip" id="spdChip" aria-label="Change speed"></button>';
+    var self = this; $('#spdChip').addEventListener('click', function () {
+      var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(self.lv.id, nx.id); self.begin(self.lv, {});
+      Play.say(nx.name + ' speed: ' + nx.bpm + ' beats a minute');
+    });
+  },
+  countIn: function (cEnd) {
+    this.cEnd = cEnd; this.startMs = performance.now() + this.ts * this.beatMs - cEnd * this.beatMs;
+    this.state = 'count'; this.lastCount = -1; this.lastBeat = -999;
+    if (cEnd === 0) { this.missPtr = 0; }
+    Play.say(this.demo ? 'Listen…' : 'Count with me!');
+  },
+  loop: function () {
+    var self = this; cancelAnimationFrame(this.raf);
+    var step = function () { if (!self.isOn()) return; try { self.frame(); } catch (e) { self.fail(e); return; } self.raf = requestAnimationFrame(step); };
+    this.raf = requestAnimationFrame(step);
+  },
+  fail: function (e) { try { console.error('rhythm: ' + (e && e.message)); } catch (x) {} this.state = 'idle'; Play.say('Oops, something went wrong. Tap Restart to try again.'); App.toast('The rhythm game hit a problem. Tap Restart to try again.'); },
+  eventAt: function (t) { var f = null; this.all.forEach(function (e) { if (e.type !== 'move' && e.beat <= t && t < e.beat + e.dur) f = e; }); return f; },
+  frame: function () {
+    var t = this.clock(), rs = this.rs, ts = this.ts, self = this;
+    // ---- count-in ----
+    if (this.state === 'count') {
+      var rel = t - this.cEnd;
+      if (rel >= 0) { this.state = 'play'; $('#pCount').classList.remove('show'); }
+      else {
+        var n = Math.floor(rel + ts + 1e-9);
+        if (n !== this.lastCount) { this.lastCount = n; this.showCount(n + 1); }
+      }
+    }
+    if (this.state !== 'count' && this.state !== 'play') return;
+    var tp = this.state === 'count' ? this.cEnd : t;
+    // ---- beat tick ----
+    var bi = Math.floor(t + 1e-9);
+    if (bi !== this.lastBeat) { this.lastBeat = bi; this.onBeat(bi); }
+    // ---- playhead + pages ----
+    rs.setPlayhead(rs.xAtBeat(Math.max(t, this.state === 'count' ? this.cEnd : -0.5), this.mvPassed));
+    var pi = rs.pageFor(tp, this.mvPassed); if (pi !== rs.pg) rs.goPage(pi, false, Math.max(280, Math.min(520, this.beatMs * 0.4)));
+    if (this.state !== 'play') return;
+    // ---- demo: play the song for her ----
+    if (this.demo) {
+      this.evs.forEach(function (e) { if (!e.played && t >= e.beat) { e.played = true; self.demoNote(e); } });
+      if (t >= this.total + 0.4) this.endDemo();
+      this.updateCur(t); this.updateHolds(t);
+      var mvd = this.moves[this.mvPassed]; if (mvd && t >= mvd.beat) { this.mvPassed++; this.pos = mvd.pos; this.setPos(); }
+      return;
+    }
+    // ---- misses ----
+    this.evs.forEach(function (e) { if (!e.res && t > e.beat + MAXWIN) self.setResult(e, 'missed', 0); });
+    // ---- together notes: tell the listener which two notes to look for ----
+    var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= e.beat + MAXWIN && e.notes.length === 2 && t >= e.beat - 1.1) up = e; });
+    Mic.setTargets(up ? up.notes : null);
+    this.updateCur(t); this.updateHolds(t);
+    // ---- move break ----
+    var mv = this.moves[this.mvPassed];
+    if (mv && t >= mv.beat) { this.state = 'move'; this.pausedBeat = mv.beat; rs.setPlayhead(rs.xAtBeat(mv.beat, this.mvPassed)); Mic.setTargets(null); this.showMove(mv); return; }
+    // ---- finished ----
+    if (t >= this.total + 0.5) this.finish();
+  },
+  updateCur: function (t) {
+    var nx = null; this.evs.forEach(function (e) { if (!nx && !e.res && (e.beat > t - MAXWIN) && !e.played) nx = e; });
+    if (this.demo) { var ps = null; this.evs.forEach(function (e) { if (e.played && t < e.beat + Math.min(e.dur, 1)) ps = e; }); nx = ps; }
+    var i = nx ? nx.i : null;
+    if (i !== this.curI) { this.curI = i; this.rs.setCur(i); if (nx && !this.tap) Play.kb.setTarget(nx.notes); else Play.kb.setTarget([]); }
+  },
+  updateHolds: function (t) {
+    var rs = this.rs; this.evs.forEach(function (e) { if (e.dur >= 2 && (e.res || (Rhythm.demo && e.played))) { var p = (t - e.beat) / e.dur; if (p <= 1.02 && !e.holdDone) { rs.setHold(e.i, p); if (p >= 1) e.holdDone = true; } } });
+  },
+  onBeat: function (bi) {
+    var ts = this.ts, num = ((bi % ts) + ts) % ts + 1;
+    var bn = $$('#pBeats .bn'); bn.forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-n') === num); });
+    var bb = $('#pBeats .bn.on'); if (bb) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
+    var m = $('#pMetro'); if (m) { m.classList.remove('bob', 'bob1'); void m.offsetWidth; m.classList.add(num === 1 ? 'bob1' : 'bob'); }
+    if ((Store.d.click || this.demo) ) { this.ticks.push(performance.now()); if (this.ticks.length > 8) this.ticks.shift(); Snd.tick(num === 1); }
+    if (this.demo && bi >= 0) Mic.ignore(this.beatMs * 1.5);
+    if (bi < 0) return;
+    if (bi === 0 && !this.demo) Play.say(this.tap ? 'Go! Tap on each number!' : 'Go! Keep counting!', 1400);
+    var e = this.eventAt(bi + 0.01); if (!e || this.demo) return;
+    var sp = this.lv.song.patterns;
+    if (e.type === 'rest') { Play.say('Cat nap! Count ' + (e.bib + (bi - e.beat) + 1)); this.rs.bounceRest(e.i); var w = catWrap($('#pCatBox')); mood(w, 'sleepy', this.beatMs * 0.9); }
+    else if (e.dur > 1 && bi > e.beat) Play.say(e.res && e.res.k !== 'missed' ? 'Hold it… ' + (bi - e.beat + 1) + '!' : 'Keep counting… ' + (bi - e.beat + 1));
+    else if (sp && e.bib === 0 && sp.indexOf(e.bar) >= 0 && bi === e.beat) Play.say('Pattern ' + (sp.indexOf(e.bar) + 1) + '!', 1500);
+  },
+  showCount: function (n) {
+    var c = $('#pCount'); c.classList.add('show'); var nn = $('#pCNum'); nn.textContent = n; nn.classList.remove('hit'); void nn.offsetWidth; nn.classList.add('hit');
+    var cp = $('#pCPaw'); cp.classList.remove('tap'); void cp.offsetWidth; cp.classList.add('tap');
+    var w = catWrap($('#pCatBox')); mood(w, 'jump', 500);
+  },
+  /* ---- demo ("Listen first") ---- */
+  demoNote: function (e) {
+    var d = Math.max(0.35, e.dur * this.beatMs / 1000 * 0.92);
+    if (e.tap) Snd.drum(); else e.notes.forEach(function (m) { Snd.piano(m, d, 0.7); });
+    mood(catWrap($('#pCatBox')), 'jump', 500);
+    this.rs.markPlayed(e.i);
+  },
+  endDemo: function () {
+    this.state = 'idle'; this.pausedBeat = this.total; Mic.ignore(500); Play.say('Now you try! Tap Restart.');
+    Play.syncButtons();
+  },
+  /* ---- the move-your-hand break ---- */
+  showMove: function (mv) {
+    var self = this; this.pos = this.pos || 'C'; Play.say('Move your hands!');
+    Play.showMove({ hand: 'B', pos: mv.pos }, function () { self.resume(mv); });
+  },
+  resume: function (mv) {
+    Play.closeMove(); this.mvPassed++; this.pos = mv.pos; this.setPos(); this.rs.goPage(this.rs.pageFor(mv.beat, this.mvPassed), true);
+    this.countIn(mv.beat);
+  },
+  /* ---- input ---- */
+  notes: function (midis, src, tms, clarity) {
+    if (this.demo || this.finished) return;
+    var now = tms || performance.now();
+    if (this.state === 'move') {
+      var mv = this.moves[this.mvPassed], thumbs = [POS[mv.pos].R[0], POS[mv.pos].L[4]];
+      if (midis.some(function (m) { return thumbs.some(function (t) { return matchNote(m, t); }); })) this.resume(mv);
+      return;
+    }
+    if (this.state !== 'play' && this.state !== 'count') return;
+    if (src === 'mic' && Store.d.click && (clarity === undefined || clarity < 0.95)) { for (var k = 0; k < this.ticks.length; k++) if (Math.abs(now - this.ticks[k]) < 60) return; }
+    var lat = src === 'mic' ? (Store.d.lat === undefined ? 90 : Store.d.lat) : 0;
+    var ob = (now - lat - this.startMs) / this.beatMs;
+    if (this.state === 'count' && ob < this.cEnd - MAXWIN) return;
+    var self = this, cands = [];
+    // together notes (two-note steps): collect presses; the microphone path uses dyad() instead
+    if (src !== 'mic') {
+      midis.forEach(function (m) { self.acc.push({ m: m, t: now, ob: ob, used: false }); });
+      this.acc = this.acc.filter(function (a) { return now - a.t < 1800; });
+      var tg = this.evs.filter(function (e) { return !e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN; });
+      for (var j = 0; j < tg.length; j++) {
+        var e2 = tg[j], hits = e2.notes.map(function (n) { return self.acc.filter(function (a) { return !a.used && Math.abs(a.ob - e2.beat) <= MAXWIN && matchNote(a.m, n); })[0]; });
+        if (hits.every(Boolean)) { var obs = Math.min(hits[0].ob, hits[1].ob); this.acc = []; this.setResult(e2, this.kind(obs - e2.beat), obs - e2.beat, true); return; }
+      }
+    }
+    this.evs.forEach(function (e) {
+      if (e.res || e.notes.length === 2 || Math.abs(ob - e.beat) > MAXWIN) return;
+      if (e.tap || midis.some(function (m) { return matchNote(m, e.notes[0]); })) cands.push(e);
+    });
+    var best = null;
+    cands.forEach(function (c) { var d = Math.abs(ob - c.beat); if (!best || d < best.d - 0.06) best = { c: c, d: d }; });
+    if (best) { this.acc.forEach(function (a) { if (a.t === now) a.used = true; }); this.setResult(best.c, this.kind(ob - best.c.beat), ob - best.c.beat, true); return; }
+    // wrong note: show it kindly, never stop the music
+    var near = null; this.evs.forEach(function (e) { if (!e.res && Math.abs(ob - e.beat) <= MAXWIN && (!near || Math.abs(ob - e.beat) < Math.abs(ob - near.beat))) near = e; });
+    if (near && near.notes.length !== 2) {
+      this.wrong++; this.rs.ghost(near.i, midis[0]); mood(catWrap($('#pCatBox')), 'tilt', 1200);
+      Play.say(pick(['Almost! Look at the glowing key.', 'Oops, that was a different note. Keep going!', 'Hmm, try the glowing key!']), 1500);
+    }
+  },
+  dyad: function (ev) {
+    if (this.state !== 'play' || this.demo || !ev.found.every(Boolean)) return;
+    var now = ev.t - ev.age, ob = (now - (Store.d.lat === undefined ? 90 : Store.d.lat) - this.startMs) / this.beatMs;
+    if (now <= this.lastOnsetMs + 60) return;
+    var best = null; this.evs.forEach(function (e) { if (!e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
+    if (best) { this.lastOnsetMs = now; this.setResult(best, this.kind(ob - best.beat), ob - best.beat, true); }
+  },
+  kind: function (d) { var a = Math.abs(d); return a <= PERFECT ? 'perfect' : (a <= GOOD ? 'good' : (d < 0 ? 'early' : 'late')); },
+  setResult: function (e, kind, d, played) {
+    if (e.res) return;
+    e.res = { k: kind, d: d }; this.counts[kind]++; this.rs.stamp(e.i, kind, e);
+    if (played) { this.lastOnsetMs = performance.now(); var w = catWrap($('#pCatBox')); if (kind === 'perfect' || kind === 'good') { mood(w, 'jump', 700); mood(w, 'happy', 900); } }
+    if (kind !== 'missed' && e.dur >= 2) this.rs.setHold(e.i, Math.max(0, (this.clock() - e.beat) / e.dur));
+    var say = { perfect: ['Purr-fect timing!', 'Right on the beat!', 'Spot on!'], good: ['Nice timing!', 'Good!', 'Nice one!'], early: ['A bit early. Wait for the number!', 'Ooh, a little early!'], late: ['A bit late. Watch the playhead!', 'Ooh, a little late!'], missed: ['That is okay, keep counting!', 'No worries, keep going!'] }[kind];
+    if (kind === 'missed') { if (!this.saidMiss || performance.now() - this.saidMiss > 2500) { Play.say(pick(say), 1300); this.saidMiss = performance.now(); } }
+    else Play.say(pick(say), 900);
+    if (e.i === this.curI) this.curI = null;
+  },
+  /* ---- results ---- */
+  stats: function () {
+    var c = this.counts, total = this.evs.length, good = c.perfect + c.good, pct = total ? Math.round(good / total * 100) : 0;
+    return { pct: pct, stars: pct >= 85 ? 3 : (pct >= 60 ? 2 : 1), total: total };
+  },
+  finish: function () {
+    if (this.finished) return; this.pausedBeat = Math.max(this.clock(), this.total); this.finished = true; this.state = 'done'; Mic.setTargets(null);
+    cancelAnimationFrame(this.raf);
+    var s = this.stats(), lv = this.lv, self = this, c = this.counts;
+    var first = Store.d.cats.indexOf(lv.cat) < 0, unl = null;
+    Store.d.stars2 = Store.d.stars2 || {};
+    if (s.stars > (Store.d.stars2[lv.id] || 0)) Store.d.stars2[lv.id] = s.stars;
+    if (first) { Store.d.cats.push(lv.cat); unl = CAT_BY[lv.cat]; }
+    Store.save();
+    var ic = function (col, txt) { return '<span class="rsi" style="color:' + col + '">' + ICON.paw + '</span>'; };
+    var cell = function (cls, icon, n, name) { return '<div class="rs ' + cls + '">' + icon + '<b>' + n + '</b><span>' + name + '</span></div>'; };
+    var extra = '<div class="pctbig">' + s.pct + '% on time</div><div class="rstats">' +
+      cell('perfect', ic('#ffc928'), c.perfect, 'Perfect') + cell('good', ic('#ff8fb0'), c.good, 'Good') +
+      cell('early', '<span class="rsi tagi">early</span>', c.early, 'A bit early') + cell('late', '<span class="rsi tagi">late</span>', c.late, 'A bit late') +
+      cell('missed', '<span class="rsi" style="color:#c9c2cc">' + ICON.paw + '</span>', c.missed, 'Missed') + '</div>';
+    var btns = [{ label: 'Play again', cls: 'pink', fn: function () { Play.open(lv.id, { world: 2, mode: 'time' }); } }];
+    var sp = this.sp, si = SPEEDS.indexOf(sp);
+    if (s.pct < 60 && si > 0) btns.push({ label: 'Try Sleepy speed!', cls: 'sky', fn: function () { self.setSpeed(lv.id, 'sleepy'); Play.open(lv.id, { world: 2, mode: 'time' }); } });
+    else if (s.pct < 60) btns.push({ label: 'Learn the notes', cls: 'sky', fn: function () { Play.open(lv.id, { world: 2, mode: 'learn' }); } });
+    if (s.stars === 3 && si < SPEEDS.length - 1) { var nx = SPEEDS[si + 1]; btns.push({ label: 'Try ' + nx.name + ' speed!', cls: 'lav', fn: function () { self.setSpeed(lv.id, nx.id); Play.open(lv.id, { world: 2, mode: 'time' }); } }); }
+    var next = LEVELS2[lv.id]; if (next) btns.push({ label: 'Next song', cls: 'mint', fn: function () { MapScr.pick(next); } });
+    btns.push({ label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } });
+    var line = s.stars === 3 ? 'Three stars! You counted like a star!' : (s.stars === 2 ? 'Two stars! Nice counting!' : 'Good try! Counting gets easier every time.');
+    Celeb.show({ title: lv.boss ? 'What a concert, Jasmine!' : pick(['Great counting, Jasmine!', 'Meow-velous timing!', 'Purr-fect playing!']), stars: s.stars, cat: unl, festive: lv.festive, stage: lv.boss, buttons: btns, line: line, extra: extra });
+    var w = catWrap($('#pCatBox')); mood(w, 'dance', 0); mood(w, 'happy', 0);
+  }
+};
+
+/* ---------- "Play in time" level picker ---------- */
+var LevelPick = {
+  open: function (lv) {
+    var ov = $('#ovPick'), sp = Rhythm.speedOf(lv.id), st = (Store.d.stars2 || {})[lv.id] || 0;
+    var spd = SPEEDS.map(function (s) {
+      return '<button class="spdbtn' + (s.id === sp.id ? ' sel' : '') + '" data-sp="' + s.id + '"><div class="spdcat">' + catEl(s.cat, { view: 'head', cls: s.id === 'sleepy' ? 'sleepy' : '' }) + '</div><b>' + s.name + '</b><small>' + s.bpm + ' beats</small></button>';
+    }).join('');
+    ov.innerHTML = '<div class="ovcard pickcard"><div class="pkhead"><div class="pkcat">' + catEl(lv.cat, { anim: true }) + '</div><div><h2>' + lv.id + '. ' + lv.title + '</h2><p class="pksub">' + lv.sub + ' · ' + lv.song.ts + '/4 time</p><div class="starsrow small">' + starsHTML(st, 'ico') + '</div></div></div>' +
+      '<div class="pklab">How fast?</div><div class="spdrow" id="spdRow">' + spd + '</div>' +
+      '<div class="btns pkbtns"><button class="btn sky big" data-pk="learn">' + (lv.tap ? ICON.play + 'Listen first' : ICON.note + 'Learn the notes') + '</button><button class="btn mint big" data-pk="time">' + ICON.paw + 'Play in time</button></div>' +
+      '<button class="btn white pkclose" data-pk="close">Back to map</button></div>';
+    ov.classList.add('show');
+    $$('.spdbtn', ov).forEach(function (b) { b.addEventListener('click', function () { Rhythm.setSpeed(lv.id, b.getAttribute('data-sp')); $$('.spdbtn', ov).forEach(function (x) { x.classList.toggle('sel', x === b); }); }); });
+    $$('[data-pk]', ov).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-pk'); LevelPick.close();
+        if (k === 'time') Play.open(lv.id, { world: 2, mode: 'time' });
+        else if (k === 'learn') { if (lv.tap) Play.open(lv.id, { world: 2, mode: 'time', demo: true }); else Play.open(lv.id, { world: 2, mode: 'learn' }); }
+      });
+    });
+  },
+  close: function () { var ov = $('#ovPick'); ov.classList.remove('show'); ov.innerHTML = ''; }
+};
+
+/* ---------- Auto-tune timing (Dad settings) ---------- */
+var Tune = {
+  active: false, beats: [], errs: [], t0: 0, timers: [],
+  open: function () {
+    var ov = $('#ovSet'); this.stop();
+    ov.innerHTML = '<div class="ovcard setcard tunecard"><h2>Auto-tune timing</h2><p>Play any key on every beat, when the circle lights up. Eight beats. Turn Caty’s ears on first.</p>' +
+      '<div class="tunerow" id="tuneRow">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<div class="tb" data-n="' + n + '">' + n + '</div>'; }).join('') + '</div>' +
+      '<div class="tunemsg" id="tuneMsg">Ready? Tap Start, then play on each light.</div>' +
+      '<div class="btns"><button class="btn mint" id="tuneGo">' + ICON.play + 'Start</button><button class="btn butter" id="tuneBack">Back</button></div></div>';
+    ov.classList.add('show');
+    $('#tuneGo').addEventListener('click', function () { Tune.run(); });
+    $('#tuneBack').addEventListener('click', function () { Tune.stop(); Settings.open(); });
+  },
+  run: function () {
+    var self = this; this.stop(); Snd.ensure();
+    this.active = true; this.errs = []; this.heard = {}; var beatMs = 1000, lead = 1500, t0 = performance.now() + lead; this.t0 = t0; this.beatMs = beatMs;
+    $('#tuneMsg').textContent = Mic.state === 'on' ? 'Get ready… play on each light!' : 'The ears are off, so only on-screen keys would be heard. Turn the ears on in Dad settings first.';
+    $('#tuneGo').disabled = true;
+    $$('#tuneRow .tb').forEach(function (b) { b.classList.remove('on', 'got'); });
+    for (var i = 0; i < 8; i++) (function (i) {
+      self.timers.push(setTimeout(function () { var b = $$('#tuneRow .tb')[i]; if (b) { b.classList.add('on'); setTimeout(function () { b.classList.remove('on'); }, 450); } if (Store.d.click) Snd.tick(i === 0); }, lead + i * beatMs));
+    })(i);
+    this.timers.push(setTimeout(function () { self.finish(); }, lead + 8 * beatMs + 700));
+  },
+  onset: function (src, now) {
+    if (!this.active || (src !== 'mic' && src !== 'test')) return;
+    var k = Math.round((now - this.t0) / this.beatMs); if (k < 0 || k > 7) return;
+    var err = now - (this.t0 + k * this.beatMs); if (Math.abs(err) > 450 || this.heard[k]) return;
+    this.heard[k] = true; this.errs.push(err);
+    var b = $$('#tuneRow .tb')[k]; if (b) b.classList.add('got');
+  },
+  finish: function () {
+    this.active = false; var msg = $('#tuneMsg'); if (!msg) return;
+    $('#tuneGo').disabled = false; $('#tuneGo').lastChild.textContent = 'Try again';
+    var e = this.errs.slice().sort(function (a, b) { return a - b; }), n = e.length;
+    if (n < 4) { msg.textContent = 'I only heard ' + n + ' of 8 notes, so I kept the old setting. Check that the ears are on and play louder or closer, then try again.'; msg.classList.add('bad'); return; }
+    var med = n % 2 ? e[(n - 1) / 2] : (e[n / 2 - 1] + e[n / 2]) / 2, v = Math.max(0, Math.min(250, Math.round(med / 5) * 5));
+    Store.d.lat = v; Store.save(); msg.classList.remove('bad');
+    msg.textContent = 'Done! Timing delay is now ' + v + ' ms (heard ' + n + ' of 8 notes).' + (med < 0 ? ' Your notes landed a little early, so the delay is 0.' : '');
+  },
+  stop: function () { this.active = false; this.timers.forEach(clearTimeout); this.timers = []; }
+};
+
 /* ==== PLAY (songs) ==== */
 var Play = {
   built: false, active: false, lv: null, steps: [], idx: 0, wrong: 0, finished: false, listening: false, moveOpen: false,
@@ -1575,13 +2451,18 @@ var Play = {
       '<button class="btn sky" id="pListen">' + ICON.play + '<span>Listen first</span></button>' +
       '<button class="btn peach" id="pRestart">' + ICON.redo + '<span>Restart</span></button>' +
       '<button class="btn hold lav" id="pSkip" aria-label="Dad skip: hold">' + '<span class="fill"></span>' + ICON.paw + '<span>Skip (hold)</span></button></div></div>' +
+      '<div class="beatrow" id="pBeat"></div>' +
       '<div class="staffwrap" id="pStaff"></div>' +
-      '<div class="mid"><div class="catbox" id="pCatBox"></div><div class="info"><div class="say" id="pSay"></div><div class="both" id="pBoth">Both hands together!</div><div class="fishbar" id="pFish"></div></div></div>' +
-      '<div style="position:relative;min-height:0"><div class="sleepplace">' + sleepCatSVG() + '</div><div class="kb" id="pKb" style="height:100%"></div></div>';
+      '<div class="mid"><div class="catbox" id="pCatBox"></div><div class="info"><div class="say" id="pSay"></div><div class="both" id="pBoth">Both hands together!</div><div class="fishbar" id="pFish"></div>' +
+      '<div class="countin" id="pCount"><div class="cnum" id="pCNum">1</div><div class="cpaw" id="pCPaw"><svg viewBox="0 0 60 60"><ellipse cx="30" cy="38" rx="17" ry="14" fill="#c9c5cc" stroke="#6b4a4a" stroke-width="3"/><circle cx="12" cy="24" r="7" fill="#c9c5cc" stroke="#6b4a4a" stroke-width="3"/><circle cx="24" cy="14" r="7" fill="#c9c5cc" stroke="#6b4a4a" stroke-width="3"/><circle cx="38" cy="14" r="7" fill="#c9c5cc" stroke="#6b4a4a" stroke-width="3"/><circle cx="49" cy="24" r="7" fill="#c9c5cc" stroke="#6b4a4a" stroke-width="3"/></svg></div></div></div></div>' +
+      '<div style="position:relative;min-height:0"><div class="sleepplace">' + sleepCatSVG() + '</div><div class="kb" id="pKb" style="height:100%"></div>' +
+      '<button class="drumwrap" id="pDrum" aria-label="Tap the drum"><div class="drumcatbox">' + catEl('drummer', { anim: true }) + '</div><div class="drumtop"><div class="drumhead"></div><div class="drumbody">Tap me!</div></div></button></div>';
     this.staff = new Staff($('#pStaff'));
+    $('#pStaff').insertAdjacentHTML('beforeend', '<div class="rstaffhost" id="pRStaff"></div>');
+    $('#pDrum').addEventListener('pointerdown', function (e) { e.preventDefault(); var d = $('#pDrum'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); Snd.drum(); Mic.ignore(250); if (Play.mode === 'time') Rhythm.notes([60], 'tap'); });
     this.kb = new KB($('#pKb'), 43, 74, { onTap: function (m) { App.tap(m); } });
     var self = this;
-    if (window.ResizeObserver) new ResizeObserver(function () { if (App.screen === 'play') self.staff.resize(); }).observe($('#pStaff'));
+    if (window.ResizeObserver) new ResizeObserver(function () { if (App.screen === 'play' && self.mode !== 'time') self.staff.resize(); }).observe($('#pStaff'));
     $('#pListen').addEventListener('click', function () { self.listen(); });
     $('#pRestart').addEventListener('click', function () { self.restart(); });
     var sk = $('#pSkip'), skT = 0;
@@ -1590,10 +2471,18 @@ var Play = {
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { sk.addEventListener(n, cancel); });
     this.built = true;
   },
-  open: function (id) {
+  open: function (id, o) {
+    o = o || {};
     if (!this.built) this.build();
-    this.lv = LEVELS[id - 1]; this.stopListen(true); this.closeMove(true);
-    $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span> ' + this.lv.title + ' <span style="font-size:17px;opacity:.65;font-weight:700">' + this.lv.sub + '</span>';
+    this.world = o.world === 2 ? 2 : 1; this.mode = this.world === 2 ? (o.mode || 'time') : 'learn';
+    if (this.built && Rhythm.state !== 'idle') Rhythm.stopAll();
+    Rhythm.finished = true; Rhythm.lv = null; Rhythm.demo = false;
+    this.lv = (this.world === 2 ? LEVELS2 : LEVELS)[id - 1]; this.stopListen(true); this.closeMove(true);
+    var sc = $('#s-play'); sc.classList.toggle('rhy', this.mode === 'time'); sc.classList.toggle('tapmode', this.mode === 'time' && !!this.lv.tap);
+    if (this.world === 2) { Store.d.world = 2; Store.save(); }
+    this.staff.ts = this.world === 2 ? this.lv.song.ts : 4;
+    if (this.world === 2) $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span><div style="line-height:1.1;min-width:0">' + this.lv.title + '<div style="font-size:15px;opacity:.65;font-weight:700">' + this.lv.sub + '</div></div>';
+    else $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span> ' + this.lv.title + ' <span style="font-size:17px;opacity:.65;font-weight:700">' + this.lv.sub + '</span>';
     $('#pCatBox').innerHTML = catEl('caty', { anim: true, acc: this.lv.festive ? 'santa' : undefined });
     var old = $('.snowlayer', $('#pStaff')); if (old) old.remove();
     if (this.lv.festive) {
@@ -1601,10 +2490,26 @@ var Play = {
     }
     this.active = true; show('play'); Mic.render();
     this.staff.setNames(Store.d.names); this.kb.setNames(Store.d.names);
+    if (this.mode === 'time') {
+      this.steps = []; this.idx = 0; this.finished = false; this.wrong = 0; this.hinted = false;
+      $('#pBoth').classList.remove('show'); this.kb.setTarget([]);
+      if (Rhythm.rs) Rhythm.rs.setNames(Store.d.names);
+      var selfT = this; requestAnimationFrame(function () { Rhythm.begin(selfT.lv, { demo: !!o.demo }); Rhythm.rs.setNames(Store.d.names); selfT.syncButtons(); });
+      this.syncButtons(); return;
+    }
+    this.syncButtons();
     this.restart(true);
     var self = this; requestAnimationFrame(function () { self.staff.resize(); self.staff.setCur(self.idx, true); });
   },
+  syncButtons: function () {
+    var t = this.mode === 'time';
+    $('#pSkip').style.display = t ? 'none' : '';
+    if (this.listening) return;
+    var demo = t && Rhythm.demo && Rhythm.state !== 'idle' && !Rhythm.finished;
+    $('#pListen').innerHTML = (demo ? ICON.stop : ICON.play) + '<span>' + (demo ? 'Stop' : 'Listen first') + '</span>';
+  },
   restart: function (first) {
+    if (this.mode === 'time') { this.closeMove(true); Celeb.hide(); Rhythm.restart(); this.syncButtons(); return; }
     this.stopListen(true); this.closeMove(true);
     this.steps = this.lv.build(); this.idx = 0; this.wrong = 0; this.finished = false; this.acc = []; this.hinted = false;
     this.notesTotal = this.steps.filter(function (s) { return s.type === 'note'; }).length; this.doneCount = 0;
@@ -1639,7 +2544,8 @@ var Play = {
     this.sayPrompt();
   },
   /* ---- input ---- */
-  notes: function (midis, src) {
+  notes: function (midis, src, tms, clarity) {
+    if (this.mode === 'time') { if (this.active) Rhythm.notes(midis, src, tms, clarity); return; }
     if (!this.active || this.listening || this.finished) return;
     var st = this.cur(); if (!st) return;
     if (this.moveOpen) {
@@ -1662,6 +2568,7 @@ var Play = {
     else this.wrongNote(midis[0]);
   },
   dyad: function (ev) {
+    if (this.mode === 'time') { if (this.active) Rhythm.dyad(ev); return; }
     if (!this.active || this.listening || this.finished || this.moveOpen) return;
     var st = this.cur(); if (!st || st.type !== 'note' || st.notes.length !== 2) return;
     if (ev.found.every(Boolean)) this.correct();
@@ -1694,20 +2601,21 @@ var Play = {
     var st = this.cur(); if (st && st.type === 'note') this.correct();
   },
   /* ---- move your hand overlay ---- */
-  showMove: function (st) {
-    var first = POS[st.pos][st.hand][0], last = POS[st.pos][st.hand][4], letter = Det.pcName(first);
-    var txt = st.hand === 'R' ? 'Right hand: thumb (1) on ' + letter : 'Left hand: pinky (5) on ' + letter;
+  showMove: function (st, onReady) {
+    var both = st.hand === 'B', P = POS[st.pos], first = both ? P.L[0] : P[st.hand][0], last = both ? P.R[4] : P[st.hand][4], letter = Det.pcName(first);
+    var txt = both ? 'Right hand: thumb (1) on ' + Det.pcName(P.R[0]) + '. Left hand: pinky (5) on ' + Det.pcName(P.L[0]) + '.' : (st.hand === 'R' ? 'Right hand: thumb (1) on ' + letter : 'Left hand: pinky (5) on ' + letter);
     var ov = $('#ovMove'); this.moveOpen = true;
-    ov.innerHTML = '<div class="ovcard"><h2>Move your hand!</h2><div class="mvrow">' + catEl('caty', { anim: true, cls: 'happy' }) + '<div><p style="font-size:28px">' + txt + '</p></div></div><div class="kb mini minikb" id="mvKb" style="margin-top:34px"></div><div class="btns"><button class="btn mint" id="mvReady" style="min-width:200px;font-size:24px">I’m ready!</button></div></div>';
+    ov.innerHTML = '<div class="ovcard"><h2>' + (both ? 'Move your hands!' : 'Move your hand!') + '</h2><div class="mvrow">' + catEl('caty', { anim: true, cls: 'happy' }) + '<div><p style="font-size:28px">' + txt + '</p>' + (onReady ? '<p style="font-size:20px;opacity:.75;margin-top:6px">Then we count in again.</p>' : '') + '</div></div><div class="kb mini minikb' + (both ? ' wide' : '') + '" id="mvKb" style="margin-top:34px"></div><div class="btns"><button class="btn mint" id="mvReady" style="min-width:200px;font-size:24px">I’m ready!</button></div></div>';
     ov.classList.add('show');
-    var k = new KB($('#mvKb'), first - 5, last + 5); k.setPos(posList(st.pos, [st.hand])); k.setTarget([first]);
-    var tk = k.keys[first]; if (tk) tk.insertAdjacentHTML('beforeend', '<div class="parrow" style="position:absolute;left:50%;top:-52px;margin-left:-16px;width:32px;color:#ff5c9a;animation:bobble 1s infinite;z-index:6"><svg viewBox="0 0 32 40"><path d="M16 38 L3 20 H11 V2 H21 V20 H29Z" fill="currentColor" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>');
-    $('#mvReady').addEventListener('click', function () { Play.closeMove(); Play.idx++; Play.target(); });
+    var k = new KB($('#mvKb'), first - (both ? 2 : 5), last + (both ? 2 : 5)); k.setPos(posList(st.pos, both ? ['L', 'R'] : [st.hand])); var tg = both ? [P.L[0], P.R[0]] : [first]; k.setTarget(tg);
+    tg.forEach(function (m) { var tk = k.keys[m]; if (tk) tk.insertAdjacentHTML('beforeend', '<div class="parrow" style="position:absolute;left:50%;top:-52px;margin-left:-16px;width:32px;color:#ff5c9a;animation:bobble 1s infinite;z-index:6"><svg viewBox="0 0 32 40"><path d="M16 38 L3 20 H11 V2 H21 V20 H29Z" fill="currentColor" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>'); });
+    $('#mvReady').addEventListener('click', function () { if (onReady) onReady(); else { Play.closeMove(); Play.idx++; Play.target(); } });
     Mic.setTargets(null);
   },
   closeMove: function (quiet) { this.moveOpen = false; var ov = $('#ovMove'); ov.classList.remove('show'); ov.innerHTML = ''; },
   /* ---- listen first ---- */
   listen: function () {
+    if (this.mode === 'time') { if (Rhythm.demo && Rhythm.state !== 'idle') Rhythm.restart(); else Rhythm.begin(Rhythm.lv, { demo: true }); this.syncButtons(); return; }
     if (this.listening) { this.stopListen(); return; }
     if (this.finished) return;
     var self = this, t = 0, beat = 560, steps = this.steps;
@@ -1741,6 +2649,12 @@ var Play = {
   /* ---- finish ---- */
   finish: function () {
     if (this.finished) return; this.finished = true;
+    if (this.world === 2) {
+      var lv2 = this.lv, tp = lv2.tap;
+      Celeb.show({ title: pick(['Great notes, Jasmine!', 'Meow-velous!', 'You know the notes!']), festive: lv2.festive, line: 'Now try it in time. Count with Caty!',
+        buttons: [{ label: 'Play in time', cls: 'mint', fn: function () { Play.open(lv2.id, { world: 2, mode: 'time' }); } }, { label: 'Learn again', cls: 'pink', fn: function () { Play.restart(); } }, { label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } }] });
+      var w2 = catWrap($('#pCatBox')); mood(w2, 'dance', 0); mood(w2, 'happy', 0); return;
+    }
     var s = stars(this.wrong), id = this.lv.id, first = !levelStars(id), self = this;
     if (s > levelStars(id)) Store.d.stars[id] = s; Store.save();
     var unl = first ? unlockNext() : null, nextLv = LEVELS[id], lv = this.lv;
@@ -1751,7 +2665,7 @@ var Play = {
       line: s === 3 ? 'Three stars!' : (s === 2 ? 'Two stars!' : 'Good job!') });
     var w = catWrap($('#pCatBox')); mood(w, 'dance', 0); mood(w, 'happy', 0);
   },
-  leave: function () { this.active = false; this.stopListen(true); this.closeMove(true); Mic.setTargets(null); Celeb.hide(); }
+  leave: function () { this.active = false; Rhythm.stopAll(); Rhythm.finished = true; this.stopListen(true); this.closeMove(true); Mic.setTargets(null); Celeb.hide(); }
 };
 
 /* ==== FEED THE KITTIES ==== */
@@ -1870,8 +2784,9 @@ App.keyFlash = function (m) {
   var k = App.screen === 'play' ? Play.kb : (App.screen === 'feed' ? Feed.kb : (App.screen === 'choir' ? Choir.kb : null));
   if (k) k.flash(m);
 };
-App.notes = function (midis, src) {
-  if (App.screen === 'play') Play.notes(midis, src);
+App.notes = function (midis, src, tms, clarity) {
+  if (Tune.active) { Tune.onset(src, tms || performance.now()); return; }
+  if (App.screen === 'play') Play.notes(midis, src, tms, clarity);
   else if (App.screen === 'feed') Feed.notes(midis, src);
   else if (App.screen === 'choir') Choir.notes(midis, src);
 };
@@ -1880,10 +2795,11 @@ App.tap = function (m) {
   Snd.piano(m, 0.35, 0.65); Mic.ignore(300);
   App.notes([m], 'tap');
 };
-window.__feedNote = function (x) {
+window.__rhythmClock = function () { return Rhythm.clock(); };
+window.__feedNote = function (x, src) {
   var arr = Array.isArray(x) ? x : [x];
   if (App.screen === 'play' && Play.cur() && Play.cur().notes && Play.cur().notes.length === 2 && arr.length === 2 && arr.every(function (m) { return typeof m === 'number'; })) { Play.notes(arr, 'test'); return; }
-  App.notes(arr, 'test');
+  App.notes(arr, src || 'test');
 };
 function leaveCurrent() { if (App.screen === 'play') Play.leave(); if (App.screen === 'feed') Feed.leave(); if (App.screen === 'choir') Choir.leave(); }
 function nav(name) {

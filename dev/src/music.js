@@ -93,3 +93,119 @@ function handWord(h, pos) {
   return 'Left hand: pinky on ' + letter;
 }
 function stars(w) { return w <= 2 ? 3 : (w <= 6 ? 2 : 1); }
+
+/* ==== WORLD 2: Rhythm Road music ==== */
+/* bar tokens: R3 = right hand finger/degree 3 (quarter); suffix h=half d=dotted half w=whole; _ = rest; A+B = hands together (same length) */
+var DURS = { q: 1, h: 2, d: 3, w: 4 };
+function parseTok(tok) {
+  var parts = tok.split('+'), dur = null, out = [];
+  parts.forEach(function (p) {
+    var m = /^([RL]?)(\d|_)([qhdw]?)$/.exec(p);
+    if (!m) throw new Error('bad token "' + tok + '"');
+    var d = DURS[m[3] || 'q'];
+    if (dur === null) dur = d; else if (dur !== d) throw new Error('together notes must be the same length in "' + tok + '"');
+    var deg = m[2] === '_' ? 0 : +m[2];
+    if (deg !== 0 && (deg < 1 || deg > 5)) throw new Error('finger out of range in "' + tok + '"');
+    if (deg !== 0 && !m[1] && true) { /* tap songs use bare degrees */ }
+    out.push({ hand: m[1], deg: deg });
+  });
+  return { dur: dur, parts: out };
+}
+/* returns {ok, error, events, totalBeats, ts, bars} - never throws */
+function parseSong(def) {
+  var ts = def.ts || 4, pos = def.pos || 'C', beat = 0, bar = 0, events = [], err = null;
+  try {
+    def.bars.forEach(function (b, bi) {
+      if (typeof b === 'object') { events.push({ type: 'move', beat: beat, bar: bar, pos: b.pos, hand: b.hand || 'B' }); pos = b.pos; return; }
+      var toks = b.trim().split(/\s+/), sum = 0, bib = 0;
+      toks.forEach(function (tk) {
+        var pt = parseTok(tk), ev;
+        sum += pt.dur;
+        if (pt.parts.length === 1 && pt.parts[0].deg === 0) ev = { type: 'rest', beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+        else if (def.tap) ev = { type: 'note', tap: true, notes: [], hands: [], fingers: [], hand: 'T', beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+        else {
+          var ps = pt.parts.slice().sort(function (a, b2) { return a.hand === 'L' ? -1 : (b2.hand === 'L' ? 1 : 0); }); // left hand first, like World 1
+          ev = { type: 'note', notes: [], hands: [], fingers: [], beat: beat + bib, bib: bib, bar: bar, dur: pt.dur, pos: pos };
+          ps.forEach(function (p) {
+            if (p.hand !== 'R' && p.hand !== 'L') throw new Error('missing hand in "' + tk + '"');
+            ev.notes.push(POS[pos][p.hand][p.deg - 1]); ev.hands.push(p.hand); ev.fingers.push(p.hand === 'R' ? p.deg : 6 - p.deg);
+          });
+          ev.hand = ev.hands.length === 2 ? 'B' : ev.hands[0]; ev.deg = ps[ps.length - 1].deg;
+        }
+        events.push(ev); bib += pt.dur;
+      });
+      if (sum !== ts) throw new Error('bar ' + (bi + 1) + ' of "' + def.title + '" has ' + sum + ' beats, needs ' + ts);
+      beat += ts; bar++;
+    });
+  } catch (e) { err = e.message; }
+  return { ok: !err, error: err, events: events, totalBeats: beat, ts: ts, nBars: bar };
+}
+var SONGS2 = [
+  { id: 1, title: 'Count with Caty', sub: 'Tap along, no piano needed', ts: 4, tap: true, badge: 'TAP', cat: 'drummer', patterns: [0, 2, 4, 6],
+    bars: ['R1 R1 R1 R1', 'R1 R1 R1 R1', 'R1 R1 R1h', 'R1h R1 R1', 'R1w', 'R1h R1 _', 'R1 _ R1 _', 'R1 R1 R1h'] },
+  { id: 2, title: 'Kitty Steps', sub: 'Right hand asks, left hand answers', ts: 4, pos: 'C', badge: 'R+L', cat: 'metronome',
+    bars: ['R1 R2 R3 R1', 'L1 L2 L3 L1', 'R3 R4 R5h', 'L3 L4 L5h', 'R5 R4 R3 R2', 'L5 L4 L3 L2', 'R3 R2 R1h', 'L3 L2 L1h'] },
+  { id: 3, title: 'Hot Cross Buns', sub: 'Cat naps between the phrases', ts: 4, pos: 'C', badge: 'R+L', cat: 'bunbun',
+    bars: ['R3 R2 R1 _', 'L3 L2 L1 _', 'R3 R2 R1 _', 'L3 L2 L1 _', 'R1 R1 R1 R1', 'L2 L2 L2 L2', 'R3 R2 R1 _', 'L3 L2 L1h'] },
+  { id: 4, title: 'Mary Had a Little Lamb', sub: 'The whole song, two hands', ts: 4, pos: 'C', badge: 'R+L', cat: 'lulu',
+    bars: ['R3 R2 R1 R2', 'R3 R3 R3h', 'R2 R2 R2h', 'R3 R5 R5h', 'L3 L2 L1 L2', 'L3 L3 L3 L3', 'L2 L2 L3 L2', 'R1w+L1w'] },
+  { id: 5, title: 'Sleepy Cat', sub: 'Hold the long notes', ts: 4, pos: 'C', badge: 'R+L', cat: 'nelly',
+    bars: ['R5w', 'L3w', 'R4h R3h', 'L2h L1h', 'R3h _h', 'L3h _h', 'R2h R1h', 'L1w'] },
+  { id: 6, title: 'Ode to Joy', sub: 'The whole song, hands take turns', ts: 4, pos: 'C', badge: 'R+L', cat: 'jules',
+    bars: ['R3 R3 R4 R5', 'R5 R4 R3 R2', 'R1 R1 R2 R3', 'R3 R2 R2h',
+           'L3 L3 L4 L5', 'L5 L4 L3 L2', 'L1 L1 L2 L3', 'L2 L1 L1h',
+           'R2 R2 R3 R1', 'R2 R4 R3 R1', 'R2 R4 R3 R2', 'R1 R2 L5h',
+           'L3 L3 L4 L5', 'L5 L4 L3 L2', 'L1 L1 L2 L3', 'L2 L1 R1h+L1h'] },
+  { id: 7, title: 'Jingle Bells', sub: 'The whole chorus, switch every 2 bars', ts: 4, pos: 'C', badge: 'R+L', cat: 'jax', festive: true,
+    bars: ['R3 R3 R3h', 'R3 R3 R3h', 'L3 L5 L1 L2', 'L3w', 'R4 R4 R4 R4', 'R4 R3 R3 R3', 'L3 L2 L2 L3', 'L2h L5h',
+           'R3 R3 R3h', 'R3 R3 R3h', 'L3 L5 L1 L2', 'L3w', 'R4 R4 R4 R4', 'R4 R3 R3 R3', 'L5 L5 L4 L2', 'R1w+L1w'] },
+  { id: 8, title: 'Caty’s Waltz', sub: 'Count 1 2 3', ts: 3, pos: 'C', badge: 'R+L', cat: 'waltz',
+    bars: ['R1 R2 R3', 'L3 L2 L1', 'R3 R4 R5', 'L5d', 'R5 R4 R3', 'L4 L3 L2', 'R3h R2', 'L1d',
+           'R5 R5h', 'L3 L3h', 'R4 R2h', 'L3 L1h', 'R1 R3 R5', 'L5 L3 L1', 'R4 R3 R2', 'R1d+L1d'] },
+  { id: 9, title: 'Lightly Row', sub: 'G position, long half notes', ts: 4, pos: 'G', badge: 'R+L', cat: 'ruby',
+    bars: ['R5 R3 R3h', 'R4 R2 R2h', 'L1 L2 L3 L4', 'L5 L5 L5h', 'R5 R3 R3 R3', 'R4 R2 R2 R2', 'L1 L3 L5 L5', 'L3w',
+           'R2 R2 R2 R2', 'R2 R3 R4h', 'L3 L3 L3 L3', 'L3 L4 L5h', 'R5 R3 R3h', 'R4 R2 R2h', 'L1 L3 L5 L5', 'R1w+L1w'] },
+  { id: 10, title: 'When the Saints Go Marching In', sub: 'Count the long notes!', ts: 4, pos: 'C', badge: 'R+L', cat: 'moe',
+    bars: ['_ R1 R3 R4', 'R5w+L5w', '_ L1 L3 L4', 'L5w+R5w', 'R1 R3 R4 R5', 'R3h R1h', 'L3h L2h', 'R1w+L1w',
+           '_ L1 L3 L4', 'L5w+R5w', '_ R1 R3 R4', 'R5w+L5w', 'L1 L3 L4 L5', 'L3h L1h', 'R3h R2h', 'R1w+L1w'] },
+  { id: 11, title: 'Position Hop', sub: 'Move your hands halfway!', ts: 4, pos: 'C', badge: 'R+L', cat: 'tiger',
+    bars: ['R1 R3 L5 L3', 'R2 R4 L4 L2', 'R3 R5 L5h', 'R2 R1 L1h', { move: true, pos: 'G', hand: 'B' },
+           'R1 R3 L5 L3', 'R2 R4 L4 L2', 'R3 R5 L5h', 'R2 R1 L1h', 'R1w+L1w'] },
+  { id: 12, title: 'Caty’s Big Concert', sub: 'Three songs, one show!', ts: 4, pos: 'C', badge: 'R+L', cat: 'clementine', boss: true,
+    bars: ['R3 R3 R4 R5', 'R5 R4 R3 R2', 'L1 L1 L2 L3', 'L3 L2 R2h+L2h',
+           'R3 R3 R3h', 'L3 L3 L3h', 'R3 R5 R1 R2', 'R3w+L3w', { move: true, pos: 'G', hand: 'B' },
+           'R5 R3 R3h', 'L4 L2 L2h', 'R1 R2 R3 R4', 'L5 L5 L5h', 'R1w+L1w'] }
+];
+var LEVELS2 = [];
+SONGS2.forEach(function (def) {
+  var p = parseSong(def);
+  if (!p.ok) { try { console.error('Broken song skipped: ' + p.error); } catch (e) {} return; }
+  LEVELS2.push({ build: function () { return stepsFromSong(p); }, id: def.id, title: def.title, sub: def.sub, song: def, parsed: p, cat: def.cat, tap: !!def.tap, festive: !!def.festive, boss: !!def.boss, badge: def.badge });
+});
+/* check the World 1 melodies too (they are auto-repaired when played, but a broken one should shout) */
+function validateMel() {
+  var bad = [];
+  Object.keys(MEL).forEach(function (k) {
+    MEL[k].split('|').forEach(function (b, i) {
+      var sum = b.trim().split(/\s+/).reduce(function (a, t) { return a + BEATS[t[1] || 'q']; }, 0);
+      if (sum !== 4) bad.push(k + ' bar ' + (i + 1) + ' = ' + sum);
+    });
+  });
+  return bad;
+}
+(function () { var bad = validateMel(); if (bad.length) { try { console.error('World 1 bars not 4 beats: ' + bad.join(', ')); } catch (e) {} } })();
+var SPEEDS = [
+  { id: 'sleepy', name: 'Sleepy', bpm: 50, cat: 'nelly' },
+  { id: 'walking', name: 'Walking', bpm: 66, cat: 'ginger' },
+  { id: 'running', name: 'Running', bpm: 84, cat: 'pepper' }
+];
+/* wait-mode steps for a World 2 song (rests dropped, "move" steps kept) */
+function stepsFromSong(parsed) {
+  var steps = [];
+  parsed.events.forEach(function (e) {
+    if (e.type === 'rest') return;
+    if (e.type === 'move') { steps.push({ type: 'move', hand: e.hand, pos: e.pos, bar: e.bar, beat: 0 }); return; }
+    steps.push({ type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg });
+  });
+  return steps;
+}

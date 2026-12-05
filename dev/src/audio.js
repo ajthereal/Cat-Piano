@@ -50,6 +50,31 @@ var Snd = {
       return true;
     });
   },
+
+  /* soft metronome tick: unpitched noise burst, does NOT mute the mic (see Rhythm click filter) */
+  tick: function (accent) {
+    var self = this;
+    return this.safe(function (c) {
+      var t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.03), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      var src = c.createBufferSource(); src.buffer = b;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = accent ? 1900 : 1300; bp.Q.value = 0.8;
+      var g = c.createGain(); g.gain.value = accent ? 0.5 : 0.32;
+      src.connect(bp); bp.connect(g); g.connect(self.master); src.start(t);
+      return true;
+    });
+  },
+  /* the big drum-cat on the "Count with Caty" level */
+  drum: function () {
+    var self = this;
+    return this.safe(function (c) {
+      var t = c.currentTime + 0.005, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g); g.connect(self.master); o.start(t); o.stop(t + 0.32);
+      return true;
+    });
+  },
   chime: function () {
     var self = this;
     [84, 88, 91, 96].forEach(function (m, i) { self.piano(m, 0.5, 0.45, 0.05 + i * 0.12); });
