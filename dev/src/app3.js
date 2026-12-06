@@ -18,7 +18,7 @@ var Play = {
     this.staff = new Staff($('#pStaff'));
     $('#pStaff').insertAdjacentHTML('beforeend', '<div class="rstaffhost" id="pRStaff"></div>');
     $('#pDrum').addEventListener('pointerdown', function (e) { e.preventDefault(); var d = $('#pDrum'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); Snd.drum(); Mic.ignore(250); if (Play.mode === 'time') Rhythm.notes([60], 'tap'); });
-    this.kb = new KB($('#pKb'), 43, 74, { onTap: function (m) { App.tap(m); } });
+    this.kb = new KB($('#pKb'), 43, 74, { onTap: function (m) { App.tap(m); } }); this.kbKey = '43-74';
     var self = this;
     if (window.ResizeObserver) new ResizeObserver(function () { if (App.screen === 'play' && self.mode !== 'time') self.staff.resize(); }).observe($('#pStaff'));
     $('#pListen').addEventListener('click', function () { self.listen(); });
@@ -32,14 +32,14 @@ var Play = {
   open: function (id, o) {
     o = o || {};
     if (!this.built) this.build();
-    this.world = o.world === 2 ? 2 : 1; this.mode = this.world === 2 ? (o.mode || 'time') : 'learn';
+    this.world = o.world === 3 ? 3 : (o.world === 2 ? 2 : 1); this.mode = this.world >= 2 ? (o.mode || 'time') : 'learn'; this.ensureKb();
     if (this.built && Rhythm.state !== 'idle') Rhythm.stopAll();
     Rhythm.finished = true; Rhythm.lv = null; Rhythm.demo = false;
-    this.lv = (this.world === 2 ? LEVELS2 : LEVELS)[id - 1]; this.stopListen(true); this.closeMove(true);
+    this.lv = (this.world === 3 ? LEVELS3 : (this.world === 2 ? LEVELS2 : LEVELS))[id - 1]; this.stopListen(true); this.closeMove(true);
     var sc = $('#s-play'); sc.classList.toggle('rhy', this.mode === 'time'); sc.classList.toggle('tapmode', this.mode === 'time' && !!this.lv.tap);
-    if (this.world === 2) { Store.d.world = 2; Store.save(); }
-    this.staff.ts = this.world === 2 ? this.lv.song.ts : 4;
-    if (this.world === 2) $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span><div style="line-height:1.1;min-width:0">' + this.lv.title + '<div style="font-size:15px;opacity:.65;font-weight:700">' + this.lv.sub + '</div></div>';
+    if (this.world >= 2) { Store.d.world = this.world; Store.save(); }
+    this.staff.ts = this.world >= 2 ? this.lv.song.ts : 4;
+    if (this.world >= 2) $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span><div style="line-height:1.1;min-width:0">' + this.lv.title + '<div style="font-size:15px;opacity:.65;font-weight:700">' + this.lv.sub + '</div></div>';
     else $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span> ' + this.lv.title + ' <span style="font-size:17px;opacity:.65;font-weight:700">' + this.lv.sub + '</span>';
     $('#pCatBox').innerHTML = catEl('caty', { anim: true, acc: this.lv.festive ? 'santa' : undefined });
     var old = $('.snowlayer', $('#pStaff')); if (old) old.remove();
@@ -77,6 +77,25 @@ var Play = {
     var w = catWrap($('#pCatBox')); if (w) { w.classList.remove('happy', 'dance'); }
     this.target(true);
   },
+  /* the finger chips shown on the keyboard: World 1/2 show the whole hand position, World 3 (any position) shows just the notes being played */
+  hintList: function (st) {
+    if (this.world === 3 || !st.pos || !POS[st.pos]) return st.notes.map(function (m, j) { return { midi: m, hand: st.hands[j], finger: st.fingers[j] }; });
+    return posList(st.pos, st.hand === 'B' ? ['L', 'R'] : [st.hand]);
+  },
+  /* what the microphone should listen for: 1 note, a pair, or for bigger chords just the key note; nothing for "any note" steps */
+  micFor: function (st) {
+    if (st.anyNote) return null;
+    if (st.notes.length >= 3) return [repKey(st.notes, st.hands)];
+    return st.notes;
+  },
+  /* the on-screen keyboard: wider for the Repertoire book (its notes go beyond the old five-finger range) */
+  ensureKb: function () {
+    var key = this.world === 3 ? '43-79' : '43-74';
+    if (this.kbKey === key) return;
+    var old = $('#pKb'), fresh = old.cloneNode(false); old.parentNode.replaceChild(fresh, old);
+    this.kb = new KB(fresh, this.world === 3 ? 43 : 43, this.world === 3 ? 79 : 74, { onTap: function (m) { App.tap(m); } }); this.kbKey = key;
+    this.kb.setNames(Store.d.names);
+  },
   cur: function () { return this.steps[this.idx]; },
   say: function (t, ms) {
     var s = $('#pSay'); s.textContent = t; s.classList.remove('pulse'); void s.offsetWidth; s.classList.add('pulse');
@@ -86,7 +105,10 @@ var Play = {
     var st = this.cur(); if (!st || this.finished) return;
     if (st.type === 'move') { this.say('Move your hand!'); return; }
     var prev = this.steps[this.idx - 1] && this.steps[this.idx - 1].type === 'note' ? this.steps[this.idx - 1] : null;
-    if (st.hand === 'B') this.say('Both hands together!');
+    if (st.anyNote) this.say('Any key you like works here!');
+    else if (this.world === 3 && this.idx === 0 && this.lv.hint) this.say(this.lv.hint);
+    else if (st.hand === 'B') this.say('Both hands together!');
+    else if (this.world === 3) this.say(this.idx === 0 ? 'Let’s play!' : pick(['Nice and slow!', 'Follow the glow!', 'You can do it!', 'Look at the glowing key!']));
     else if (!prev || prev.hand !== st.hand || prev.pos !== st.pos) this.say(handWord(st.hand, st.pos));
     else this.say(this.idx === 0 ? 'Let’s play!' : pick(['Nice and slow!', 'Follow the glow!', 'You can do it!', 'Look at the glowing key!']));
   },
@@ -95,10 +117,9 @@ var Play = {
     this.acc = []; this.hinted = false;
     this.staff.setCur(this.idx, first);
     if (st.type === 'move') { this.kb.setTarget([]); this.kb.setPos([]); Mic.setTargets(null); $('#pBoth').classList.remove('show'); this.say('Move your hand!'); return; }
-    var hands = st.hand === 'B' ? ['L', 'R'] : [st.hand];
-    this.kb.setPos(posList(st.pos, hands)); this.kb.setTarget(st.notes);
-    Mic.setTargets(st.notes);
-    $('#pBoth').classList.toggle('show', st.hand === 'B');
+    this.kb.setPos(this.hintList(st)); this.kb.setTarget(st.notes);
+    Mic.setTargets(this.micFor(st));
+    $('#pBoth').classList.toggle('show', st.hand === 'B' && !st.anyNote);
     this.sayPrompt();
   },
   /* ---- input ---- */
@@ -113,6 +134,12 @@ var Play = {
     }
     if (st.type !== 'note') return;
     var t = st.notes, self = this;
+    if (st.anyNote) { this.correct(); return; }
+    if (t.length >= 3) { // big chords: the key note (top right-hand note) is enough
+      var kn = repKey(t, st.hands);
+      if (midis.some(function (m) { return matchNote(m, kn); })) this.correct(); else this.wrongNote(midis[0]);
+      return;
+    }
     if (t.length === 1) {
       if (midis.some(function (m) { return matchNote(m, t[0]); })) this.correct(); else this.wrongNote(midis[0]);
       return;
@@ -125,6 +152,12 @@ var Play = {
     else if (found.some(Boolean)) this.hint();
     else this.wrongNote(midis[0]);
   },
+  /* a bare sound onset: counts for "any note" steps */
+  attack: function (ev) {
+    if (this.mode === 'time') { if (this.active) Rhythm.attack(ev); return; }
+    if (!this.active || this.listening || this.finished || this.moveOpen) return;
+    var st = this.cur(); if (st && st.type === 'note' && st.anyNote && performance.now() - (this.lastCorrect || 0) > 400) this.correct();
+  },
   dyad: function (ev) {
     if (this.mode === 'time') { if (this.active) Rhythm.dyad(ev); return; }
     if (!this.active || this.listening || this.finished || this.moveOpen) return;
@@ -134,6 +167,7 @@ var Play = {
   },
   hint: function () { this.hinted = true; this.say('Both hands together!', 2600); mood($('#pBoth'), 'bump', 600); },
   correct: function () {
+    this.lastCorrect = performance.now();
     var i = this.idx, st = this.steps[i], self = this;
     this.staff.markDone(i, i % 2 ? 'fish' : 'spark');
     var w = catWrap($('#pCatBox')); mood(w, 'jump', 800); mood(w, 'happy', 1300);
@@ -187,7 +221,7 @@ var Play = {
       self.timers.push(setTimeout(function () {
         self.staff.setCur(i);
         if (st.type === 'move') { self.say('Move your hand!'); self.kb.setTarget([]); return; }
-        var h = st.hand === 'B' ? ['L', 'R'] : [st.hand]; self.kb.setPos(posList(st.pos, h)); self.kb.setTarget(st.notes);
+        self.kb.setPos(self.hintList(st)); self.kb.setTarget(st.notes);
         st.notes.forEach(function (m) { Snd.piano(m, Math.max(0.5, st.dur * beat / 1000 * 0.95), 0.7); });
         mood(catWrap($('#pCatBox')), 'jump', 600);
       }, at));
@@ -207,10 +241,12 @@ var Play = {
   /* ---- finish ---- */
   finish: function () {
     if (this.finished) return; this.finished = true;
-    if (this.world === 2) {
-      var lv2 = this.lv, tp = lv2.tap;
-      Celeb.show({ title: pick(['Great notes, Jasmine!', 'Meow-velous!', 'You know the notes!']), festive: lv2.festive, line: 'Now try it in time. Count with Caty!',
-        buttons: [{ label: 'Play in time', cls: 'mint', fn: function () { Play.open(lv2.id, { world: 2, mode: 'time' }); } }, { label: 'Learn again', cls: 'pink', fn: function () { Play.restart(); } }, { label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } }] });
+    if (this.world >= 2) {
+      var lv2 = this.lv, tp = lv2.tap, wd2 = this.world, nx2 = this.world === 3 ? LEVELS3[lv2.id] : null;
+      var b2 = [{ label: 'Play in time', cls: 'mint', fn: function () { Play.open(lv2.id, { world: wd2, mode: 'time' }); } }, { label: 'Learn again', cls: 'pink', fn: function () { Play.restart(); } }];
+      if (nx2) b2.push({ label: 'Next song', cls: 'sky', fn: function () { MapScr.pick(nx2); } });
+      b2.push({ label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } });
+      Celeb.show({ title: pick(['Great notes, Jasmine!', 'Meow-velous!', 'You know the notes!']), festive: lv2.festive, line: 'Now try it in time. Count with Caty!', buttons: b2 });
       var w2 = catWrap($('#pCatBox')); mood(w2, 'dance', 0); mood(w2, 'happy', 0); return;
     }
     var s = stars(this.wrong), id = this.lv.id, first = !levelStars(id), self = this;
@@ -349,6 +385,7 @@ App.notes = function (midis, src, tms, clarity) {
   else if (App.screen === 'choir') Choir.notes(midis, src);
 };
 App.dyad = function (ev) { if (App.screen === 'play') Play.dyad(ev); };
+App.attack = function (ev) { if (App.screen === 'play') Play.attack(ev); };
 App.tap = function (m) {
   Snd.piano(m, 0.35, 0.65); Mic.ignore(300);
   App.notes([m], 'tap');

@@ -92,6 +92,7 @@ function handWord(h, pos) {
   if (h === 'R') return 'Right hand: thumb on ' + letter;
   return 'Left hand: pinky on ' + letter;
 }
+function lvKey(lv) { return lv.world === 3 ? 'r' + lv.id : lv.id; } /* per-song settings (speed): World 3 ids overlap World 2 ids */
 function stars(w) { return w <= 2 ? 3 : (w <= 6 ? 2 : 1); }
 
 /* ==== WORLD 2: Rhythm Road music ==== */
@@ -176,6 +177,62 @@ var SONGS2 = [
            'R3 R3 R3h', 'L3 L3 L3h', 'R3 R5 R1 R2', 'R3w+L3w', { move: true, pos: 'G', hand: 'B' },
            'R5 R3 R3h', 'L4 L2 L2h', 'R1 R2 R3 R4', 'L5 L5 L5h', 'R1w+L1w'] }
 ];
+/* ==== WORLD 3: Repertoire ("My Book") ==== */
+/* bar tokens: see repertoire.js. Eighths are 0.5 beats, so beats can be fractional. */
+var REP_DUR = { e: 0.5, q: 1, h: 2, d: 3, w: 4 };
+var REP_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+var REP_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+function repNote(txt, def) {
+  var m = /^([RL])([A-G])([#b]?)(-?\d)(?:\.([1-5]))?$/.exec(txt);
+  if (!m) throw new Error('bad note "' + txt + '"');
+  var alt = m[3] === '#' ? 1 : (m[3] === 'b' ? -1 : 0), oct = +m[4], key = m[2] + m[3] + oct;
+  var fin = m[5] ? +m[5] : (def.fingers && def.fingers[m[1]] ? def.fingers[m[1]][key] : undefined);
+  if (!fin) throw new Error('no finger for ' + m[1] + key + ' in "' + def.title + '"');
+  return { hand: m[1], letter: m[2], alt: alt, oct: oct, midi: (oct + 1) * 12 + REP_PC[m[2]] + alt, d: oct * 7 + REP_IDX[m[2]], finger: fin };
+}
+/* the note the microphone listens for when a chord has 3+ notes: highest right-hand note, else highest note */
+function repKey(notes, hands) {
+  var best = -1, i;
+  for (i = 0; i < notes.length; i++) if (hands[i] === 'R' && notes[i] > best) best = notes[i];
+  if (best < 0) for (i = 0; i < notes.length; i++) if (notes[i] > best) best = notes[i];
+  return best;
+}
+function micCanHear(m) { return m >= 41 && m <= 84; } /* the detector only looks at 85-1100 Hz */
+/* returns the same shape as parseSong - never throws */
+function parseRep(def) {
+  var ts = def.ts || 4, beat = 0, bar = 0, events = [], err = null;
+  try {
+    def.bars.forEach(function (b, bi) {
+      var toks = b.trim().split(/\s+/), sum = 0, bib = 0, carry = {};
+      toks.forEach(function (tk) {
+        var m = /^(.+)\/([eqhdw])(!?)$/.exec(tk);
+        if (!m) throw new Error('bad token "' + tk + '" in bar ' + (bi + 1) + ' of "' + def.title + '"');
+        var dur = REP_DUR[m[2]], ev;
+        if (m[1] === '_') ev = { type: 'rest', beat: beat + bib, bib: bib, bar: bar, dur: dur, pos: 'C' };
+        else {
+          var ps = m[1].split('+').map(function (t) { return repNote(t, def); });
+          ps.sort(function (a, c) { return a.hand === c.hand ? a.midi - c.midi : (a.hand === 'L' ? -1 : 1); });
+          ev = { type: 'note', notes: [], hands: [], fingers: [], dias: [], accs: [], names: [], beat: beat + bib, bib: bib, bar: bar, dur: dur, pos: 'C' };
+          ps.forEach(function (p) {
+            var ck = p.hand + p.letter + p.oct, cur = carry[ck] || 0, acc = '';
+            if (p.alt !== cur) acc = p.alt === 1 ? '#' : (p.alt === -1 ? 'b' : 'n');
+            carry[ck] = p.alt;
+            ev.notes.push(p.midi); ev.hands.push(p.hand); ev.fingers.push(p.finger); ev.dias.push(p.d); ev.accs.push(acc);
+            ev.names.push(p.letter + (p.alt === 1 ? '\u266f' : (p.alt === -1 ? '\u266d' : '')));
+          });
+          ev.hand = ev.hands.indexOf('L') >= 0 && ev.hands.indexOf('R') >= 0 ? 'B' : ev.hands[0];
+          ev.deg = ev.fingers[ev.fingers.length - 1];
+          if (m[3] === '!') ev.anyNote = true;
+          else if (!ev.notes.some(micCanHear)) { ev.anyNote = true; ev.autoAny = true; } /* too low/high for the mic: any sound counts */
+        }
+        sum += dur; bib += dur; events.push(ev);
+      });
+      if (Math.abs(sum - ts) > 1e-9) throw new Error('bar ' + (bi + 1) + ' of "' + def.title + '" has ' + sum + ' beats, needs ' + ts);
+      beat += ts; bar++;
+    });
+  } catch (e) { err = e.message; }
+  return { ok: !err, error: err, events: events, totalBeats: beat, ts: ts, nBars: bar };
+}
 var LEVELS2 = [];
 SONGS2.forEach(function (def) {
   var p = parseSong(def);
@@ -205,7 +262,10 @@ function stepsFromSong(parsed) {
   parsed.events.forEach(function (e) {
     if (e.type === 'rest') return;
     if (e.type === 'move') { steps.push({ type: 'move', hand: e.hand, pos: e.pos, bar: e.bar, beat: 0 }); return; }
-    steps.push({ type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg });
+    var st = { type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg };
+    if (e.dias) { st.dias = e.dias.slice(); st.accs = e.accs.slice(); st.names = e.names.slice(); }
+    if (e.anyNote) { st.anyNote = true; if (e.autoAny) st.autoAny = true; }
+    steps.push(st);
   });
   return steps;
 }

@@ -479,7 +479,7 @@ input[type=range]{width:300px;height:56px;accent-color:#ff6f9a}
   #s-play.rhy{grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,.7fr) minmax(0,1.05fr)}
   .bn{width:72px;height:60px;font-size:40px}
   .metro{width:64px;height:54px}
-  .wtab{min-width:120px;padding:6px 12px}.wtab b{font-size:18px}
+  .wtab{min-width:96px;padding:6px 10px}.wtab b{font-size:17px}.wtab small{font-size:12px}
   .spdchip span{display:none}
 }
 @media (max-height:760px) and (orientation:landscape){
@@ -489,6 +489,32 @@ input[type=range]{width:300px;height:56px;accent-color:#ff6f9a}
 
 .collgrid{grid-auto-rows:minmax(212px,max-content)}
 .stk{min-height:212px}
+
+/* ---- World 3: Repertoire (My Book) ---- */
+.flag{fill:none;stroke:var(--c);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.done .flag{stroke:#e3a100}
+.rn.miss .flag{stroke:#c9c5cc}.rn.j-early .flag,.rn.j-late .flag{stroke:#e5a66b}
+.octl{font:900 15px ui-rounded,system-ui,sans-serif;fill:var(--c);font-style:italic;pointer-events:none}
+.anytxt{font:900 12px ui-rounded,system-ui,sans-serif;fill:#8a6bd6;text-anchor:middle}
+.wtab[data-w="3"].sel{background:#c9f0dd}
+.mapbox.rep{background:#fff3df;overflow:hidden}
+.replist{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;align-content:start;background:repeating-linear-gradient(0deg,transparent 0 39px,rgba(107,74,74,.07) 39px 41px)}
+.repcard{position:relative;display:flex;align-items:center;gap:16px;padding:14px 20px 14px 14px;min-height:150px;text-align:left;background:#fff;border:3px solid var(--line);border-radius:28px 34px 30px 36px;box-shadow:0 6px 0 var(--shadow);cursor:pointer;font:inherit;color:inherit}
+.repcard:nth-child(even){border-radius:34px 28px 36px 30px}
+.repcard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--shadow)}
+.repcard.next{box-shadow:0 6px 0 var(--shadow),0 0 0 6px #ffd36b}
+.repcard .rcat{flex:none;width:104px;height:130px}
+.repcard .rcat .catwrap{width:100%;height:100%}
+.repcard .rtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.repcard .rtt{font-size:26px;font-weight:900;line-height:1.08}
+.repcard .rsub{font-size:17px;font-weight:700;opacity:.75;line-height:1.15}
+.repcard .rpage{align-self:flex-start;margin-top:4px;font-size:15px;font-weight:900;color:#fff;background:#3dae7c;border-radius:14px;padding:2px 12px;letter-spacing:.02em}
+.repcard .rstars{display:flex;gap:3px;margin-top:6px}
+.repcard .rstars .ico{width:34px;height:34px}
+.repcard .rnum{position:absolute;top:-14px;left:-10px;width:40px;height:40px;border-radius:50%;background:var(--pink);color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;box-shadow:0 3px 0 var(--shadow)}
+.repnote{grid-column:1/-1;text-align:center;font-weight:800;font-size:16px;opacity:.6;padding-top:2px}
+@media (orientation:portrait){.replist{grid-template-columns:minmax(0,1fr);gap:20px}}
+.pkhint{font-size:18px;font-weight:700;background:#fff3df;border:2.5px dashed #e6c9a0;border-radius:18px;padding:8px 16px;margin:2px 0 4px;text-align:left;width:100%}
 </style></head><body><svg class="pawbg" aria-hidden="true"><defs><pattern id="pp" width="150" height="150" patternUnits="userSpaceOnUse"><g fill="#f7e2cb" transform="translate(30 34) rotate(-20)"><ellipse cy="6" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="3.8"/><circle cx="-3.5" cy="-10" r="3.8"/><circle cx="3.5" cy="-10" r="3.8"/><circle cx="10" cy="-4" r="3.8"/></g><g fill="#f7e2cb" transform="translate(108 106) rotate(18) scale(.8)"><ellipse cy="6" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="3.8"/><circle cx="-3.5" cy="-10" r="3.8"/><circle cx="3.5" cy="-10" r="3.8"/><circle cx="10" cy="-4" r="3.8"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#pp)"/></svg>
 <div id="app"></div><div class="ov" id="ovMove"></div><div class="ov" id="ovSet"></div><div class="ov" id="ovEnd"></div><div class="ov" id="ovPick"></div><div class="toast" id="toast"></div>
 <script>
@@ -1274,6 +1300,7 @@ function handWord(h, pos) {
   if (h === 'R') return 'Right hand: thumb on ' + letter;
   return 'Left hand: pinky on ' + letter;
 }
+function lvKey(lv) { return lv.world === 3 ? 'r' + lv.id : lv.id; } /* per-song settings (speed): World 3 ids overlap World 2 ids */
 function stars(w) { return w <= 2 ? 3 : (w <= 6 ? 2 : 1); }
 
 /* ==== WORLD 2: Rhythm Road music ==== */
@@ -1358,6 +1385,62 @@ var SONGS2 = [
            'R3 R3 R3h', 'L3 L3 L3h', 'R3 R5 R1 R2', 'R3w+L3w', { move: true, pos: 'G', hand: 'B' },
            'R5 R3 R3h', 'L4 L2 L2h', 'R1 R2 R3 R4', 'L5 L5 L5h', 'R1w+L1w'] }
 ];
+/* ==== WORLD 3: Repertoire ("My Book") ==== */
+/* bar tokens: see repertoire.js. Eighths are 0.5 beats, so beats can be fractional. */
+var REP_DUR = { e: 0.5, q: 1, h: 2, d: 3, w: 4 };
+var REP_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+var REP_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+function repNote(txt, def) {
+  var m = /^([RL])([A-G])([#b]?)(-?\d)(?:\.([1-5]))?$/.exec(txt);
+  if (!m) throw new Error('bad note "' + txt + '"');
+  var alt = m[3] === '#' ? 1 : (m[3] === 'b' ? -1 : 0), oct = +m[4], key = m[2] + m[3] + oct;
+  var fin = m[5] ? +m[5] : (def.fingers && def.fingers[m[1]] ? def.fingers[m[1]][key] : undefined);
+  if (!fin) throw new Error('no finger for ' + m[1] + key + ' in "' + def.title + '"');
+  return { hand: m[1], letter: m[2], alt: alt, oct: oct, midi: (oct + 1) * 12 + REP_PC[m[2]] + alt, d: oct * 7 + REP_IDX[m[2]], finger: fin };
+}
+/* the note the microphone listens for when a chord has 3+ notes: highest right-hand note, else highest note */
+function repKey(notes, hands) {
+  var best = -1, i;
+  for (i = 0; i < notes.length; i++) if (hands[i] === 'R' && notes[i] > best) best = notes[i];
+  if (best < 0) for (i = 0; i < notes.length; i++) if (notes[i] > best) best = notes[i];
+  return best;
+}
+function micCanHear(m) { return m >= 41 && m <= 84; } /* the detector only looks at 85-1100 Hz */
+/* returns the same shape as parseSong - never throws */
+function parseRep(def) {
+  var ts = def.ts || 4, beat = 0, bar = 0, events = [], err = null;
+  try {
+    def.bars.forEach(function (b, bi) {
+      var toks = b.trim().split(/\s+/), sum = 0, bib = 0, carry = {};
+      toks.forEach(function (tk) {
+        var m = /^(.+)\/([eqhdw])(!?)$/.exec(tk);
+        if (!m) throw new Error('bad token "' + tk + '" in bar ' + (bi + 1) + ' of "' + def.title + '"');
+        var dur = REP_DUR[m[2]], ev;
+        if (m[1] === '_') ev = { type: 'rest', beat: beat + bib, bib: bib, bar: bar, dur: dur, pos: 'C' };
+        else {
+          var ps = m[1].split('+').map(function (t) { return repNote(t, def); });
+          ps.sort(function (a, c) { return a.hand === c.hand ? a.midi - c.midi : (a.hand === 'L' ? -1 : 1); });
+          ev = { type: 'note', notes: [], hands: [], fingers: [], dias: [], accs: [], names: [], beat: beat + bib, bib: bib, bar: bar, dur: dur, pos: 'C' };
+          ps.forEach(function (p) {
+            var ck = p.hand + p.letter + p.oct, cur = carry[ck] || 0, acc = '';
+            if (p.alt !== cur) acc = p.alt === 1 ? '#' : (p.alt === -1 ? 'b' : 'n');
+            carry[ck] = p.alt;
+            ev.notes.push(p.midi); ev.hands.push(p.hand); ev.fingers.push(p.finger); ev.dias.push(p.d); ev.accs.push(acc);
+            ev.names.push(p.letter + (p.alt === 1 ? '\u266f' : (p.alt === -1 ? '\u266d' : '')));
+          });
+          ev.hand = ev.hands.indexOf('L') >= 0 && ev.hands.indexOf('R') >= 0 ? 'B' : ev.hands[0];
+          ev.deg = ev.fingers[ev.fingers.length - 1];
+          if (m[3] === '!') ev.anyNote = true;
+          else if (!ev.notes.some(micCanHear)) { ev.anyNote = true; ev.autoAny = true; } /* too low/high for the mic: any sound counts */
+        }
+        sum += dur; bib += dur; events.push(ev);
+      });
+      if (Math.abs(sum - ts) > 1e-9) throw new Error('bar ' + (bi + 1) + ' of "' + def.title + '" has ' + sum + ' beats, needs ' + ts);
+      beat += ts; bar++;
+    });
+  } catch (e) { err = e.message; }
+  return { ok: !err, error: err, events: events, totalBeats: beat, ts: ts, nBars: bar };
+}
 var LEVELS2 = [];
 SONGS2.forEach(function (def) {
   var p = parseSong(def);
@@ -1387,10 +1470,163 @@ function stepsFromSong(parsed) {
   parsed.events.forEach(function (e) {
     if (e.type === 'rest') return;
     if (e.type === 'move') { steps.push({ type: 'move', hand: e.hand, pos: e.pos, bar: e.bar, beat: 0 }); return; }
-    steps.push({ type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg });
+    var st = { type: 'note', notes: e.notes.slice(), hands: e.hands.slice(), fingers: e.fingers.slice(), hand: e.hand, dur: e.dur, pos: e.pos, bar: e.bar, beat: e.bib, deg: e.deg };
+    if (e.dias) { st.dias = e.dias.slice(); st.accs = e.accs.slice(); st.names = e.names.slice(); }
+    if (e.anyNote) { st.anyNote = true; if (e.autoAny) st.autoAny = true; }
+    steps.push(st);
   });
   return steps;
 }
+
+/* ==== REPERTOIRE: songs from Jasmine's own book (Piano Adventures Level 1 Performance Book, bought copy) ====
+   Personal practice data only. Notes and rhythm only, no lyrics.
+   Bar tokens (space separated):  NOTES/DUR
+     NOTES = one or more notes joined with "+", each  <hand><pitch>[.<finger>]   e.g. RF4.4  LBb3  RD#4.2
+             hand R or L; pitch = letter, optional # or b, octave (C4 = middle C)
+     DUR   = e (eighth, 1/2 beat)  q (1)  h (2)  d (dotted half, 3)  w (4)
+     rest  = _/q  _/h  _/e ...
+     a trailing "!" (e.g. LC1.3/q!) means "any note counts" (too low/high for the mic to hear reliably)
+   finger: if not written in the token, it comes from the song's fingers map (hand -> pitch -> finger). */
+var REP = [
+  { id: 1, title: 'The Juggler', sub: 'Hands toss the tune back and forth', page: 'Book p. 2', ts: 4, cat: 'jax',
+    fingers: { R: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5 }, L: { C4: 1, B3: 2, A3: 3, G3: 4, F3: 5 } },
+    hint: 'Both thumbs share middle C. Left hand starts.',
+    bars: [
+      'LC4/q LC4/q LC4/e LB3/e LA3/e LG3/e',
+      'RF4/q RF4/q RF4/e RE4/e RD4/e RC4/e',
+      'RG4/q LB3/q RC4/q RD4/e RE4/e',
+      'RF4/q RE4/q RD4/e LG3/e LA3/e LB3/e',
+      'LC4/q LC4/q LC4/e LB3/e LA3/e LG3/e',
+      'RF4/q RF4/q RF4/e RE4/e RD4/e RC4/e',
+      'RG4/q RC4/q LA3/e LB3/e RC4/e RD4/e',
+      'RC4/q LG3+LB3/q RC4/h',
+      /* repeat (soft this time) */
+      'LC4/q LC4/q LC4/e LB3/e LA3/e LG3/e',
+      'RF4/q RF4/q RF4/e RE4/e RD4/e RC4/e',
+      'RG4/q LB3/q RC4/q RD4/e RE4/e',
+      'RF4/q RE4/q RD4/e LG3/e LA3/e LB3/e',
+      'LC4/q LC4/q LC4/e LB3/e LA3/e LG3/e',
+      'RF4/q RF4/q RF4/e RE4/e RD4/e RC4/e',
+      'RG4/q RC4/q LA3/e LB3/e RC4/e RD4/e',
+      'RC4/q LG3+LB3/q RC4/h'
+    ] },
+  { id: 2, title: 'Rhino in the Mud', sub: 'G position with B flat, slowly', page: 'Book p. 3', ts: 4, cat: 'moe',
+    fingers: { R: { G4: 1, A4: 2, Bb4: 3, C5: 4, D5: 5 }, L: { D4: 1, C4: 2, Bb3: 3, A3: 4, G3: 5 } },
+    hint: 'Both hands in G position. Finger 3 sits on the black key B flat.',
+    bars: [
+      'LG3/q LG3/q LG3/e LA3/e LBb3/e LC4/e',
+      'LD4/q LD4/q LBb3/h',
+      'LC4/q LC4/q LA3/h',
+      'LD4/q LD4/q LD4/e LC4/e LBb3/e LA3/e',
+      'LG3/q LG3/q LG3/e LA3/e LBb3/e LC4/e',
+      'LD4/q LD4/q LBb3/h',
+      'LC4/q LC4/q LBb3/q LA3/q',
+      'LG3/q LBb3/e LA3/e LG3/q RD5/q',
+      'RG4+LG3+LD4/q RG4/q RG4/e RA4/e RBb4/e RC5/e',
+      'RD5+LG3+LD4/q RD5/q RBb4/h',
+      'RC5+LA3+LD4/q RC5/q RA4/h',
+      'RD5+LG3+LD4/q RD5/q RD5/e RC5/e RBb4/e RA4/e',
+      'RG4+LG3+LD4/e RA4/e RBb4/e RA4/e RG4/e RA4/e RBb4/e RC5/e',
+      'RD5+LG3+LD4/q RD5/q RBb4/h',
+      'RC5+LA3+LD4/q RC5/q RBb4/q RA4/q',
+      'RG4+LG3/q RBb4+LBb3/e RA4+LA3/e RG4+LG3/h'
+    ] },
+  { id: 3, title: 'Green Frog Hop', sub: 'Ribbit! Sharps, jumps and a big splash', page: 'Book p. 4-5', ts: 4, cat: 'tiger',
+    fingers: { R: { B3: 1, C4: 1, D4: 2, 'D#4': 2, E4: 3, F4: 4, 'F#4': 4, G4: 5, C5: 1, 'D#5': 2, E5: 3, F5: 4, 'D#6': 2, E6: 3, 'D#7': 2, E7: 3 },
+               L: { C3: 1, B2: 2, A2: 3, G2: 4, G3: 1, F3: 2, E3: 3, D3: 4, C1: 3 } },
+    hint: 'Left thumb on C below middle C. Later the left hand leaps up to G.',
+    bars: [
+      'LC3/q RD#4/e RE4/e LG2/q RD#4/e RE4/e',
+      'LC3/q RD#4/e RE4/e LG2/q LB2/q',
+      'LC3/q RD#4/e RE4/e LG2/q RD#4/e RE4/e',
+      'LA2/q RF4+LB2/q RC4+RE4+LC3/q _/q',
+      'RG4/q RE4/q RC4/q RE4/e RE4/e',
+      'LG3/q RD4+RF4/q RC4+RE4/h',
+      'RG4/q RF#4/q RG4/q RF4/e RE4/e',
+      'RD4/q RG4+LF3+LG3/q RG4+LF3+LG3/h',
+      'RF4.4/q RD4.2/q RB3.1/q LG3/e LG3/e',
+      'RC4/q RC4/e RD4/e RE4/h',
+      'RD4+LD3/q RE4+LE3/e RF4+LF3/e RG4+LG3/q RF4+LF3/e RE4+LE3/e',
+      'RD4+LD3/q RD4+LD3/q RC4+LC3.5+LE3+LG3/q _/q',
+      'LC3/q RD#4/e RE4/e LG2/q RD#4/e RE4/e',
+      'LC3/q RD#4/e RE4/e LG2/q LB2/q',
+      'LC3/q RD#4/e RE4/e LG2/q RD#4/e RE4/e',
+      'LA2/q RF4+LB2/q RC4+RE4+LC3/q _/q',
+      'LC3/q RD#5/e RE5/e LG2/q RD#5/e RE5/e',
+      'LC3/q RD#5/e RE5/e LG2/q LB2/q',
+      'LC3/q RD#5/e RE5/e LG2/q RD#5/e RE5/e',
+      'LA2/q RF5+LB2/q RC5+RE5+LC3/q _/q',
+      'RD#5/e RE5/e _/q RD#6/e RE6/e _/q',
+      'RD#7/e! RE7/e! _/q _/h',
+      'LC1/q! _/q _/h'
+    ] },
+  { id: 4, title: 'Dance Theme', sub: 'Running walk, walk, walk', page: 'Book p. 6', ts: 4, cat: 'waltz',
+    fingers: { R: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5 }, L: { B3: 1, A3: 2, G3: 3, F3: 4, E3: 5 } },
+    hint: 'Right hand C position. Left hand finger 3 on G.',
+    bars: [
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'LG3/e LA3/e LB3/q RC4/q LB3/q',
+      'LA3/q RD4/q LB3/q LG3/q',
+      'RC4/q RC4/q RD4/q RD4/q',
+      'RE4/e RD4/e RC4/q RD4+LG3/h',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'LG3/e LA3/e LB3/q RC4/q LB3/q',
+      'LA3/q RD4/q LB3/q LG3/q',
+      'RC4/q RC4/q RD4/q RD4/q',
+      'RE4/e RD4/e RC4/q RD4+LG3/h',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/q RC4/q',
+      'LG3/q LB3/q RC4/h'
+    ] },
+  { id: 5, title: 'Dance Variation', sub: 'More running eighth notes', page: 'Book p. 7', ts: 4, cat: 'ruby',
+    fingers: { R: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5 }, L: { B3: 1, A3: 2, G3: 3, F3: 4, E3: 5 } },
+    hint: 'Same hands as the Theme. Think: running walk, running walk.',
+    bars: [
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'LG3/e LA3/e LB3/q RC4/q LB3/q',
+      'LA3/q RD4/q LB3/e LA3/e LG3/q',
+      'RC4/e RD4/e RE4/e RD4/e RC4/e RD4/e RE4/e RD4/e',
+      'RC4/e RD4/e RE4/e RF4/e RG4+LG3/h',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'LG3/q LB3/q RC4/h',
+      'LG3/e LA3/e LB3/q RC4/q LB3/q',
+      'LA3/q RD4/q LB3/e LA3/e LG3/q',
+      'RC4/e RD4/e RE4/e RD4/e RC4/e RD4/e RE4/e RD4/e',
+      'RC4/e RD4/e RE4/e RF4/e RG4+LG3/h',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'RC4+RF4/q RC4+RE4/q RD4/q LG3/q',
+      'RE4/e RF4/e RG4/q RE4/e RD4/e RC4/q',
+      'LG3/q LB3/q RC4/h'
+    ] }
+];
+
+/* ==== World 3 levels, built from REP (repertoire.js) the same way LEVELS2 is built from SONGS2 ==== */
+var LEVELS3 = [];
+if (typeof REP !== 'undefined') REP.forEach(function (def) {
+  var p = parseRep(def);
+  if (!p.ok) { try { console.error('Broken repertoire song skipped: ' + p.error); } catch (e) {} return; }
+  LEVELS3.push({ build: function () { return stepsFromSong(p); }, id: def.id, world: 3, title: def.title, sub: def.sub, page: def.page, hint: def.hint, song: def, parsed: p, cat: def.cat, tap: false, festive: false, boss: false, badge: 'R+L' });
+});
 
 /* ==== AUDIO: piano-ish synth, meow, chime ==== */
 var Snd = {
@@ -1414,7 +1650,8 @@ var Snd = {
     var self = this;
     return this.safe(function (c) {
       dur = dur || 0.9; vel = vel === undefined ? 0.7 : vel;
-      var t = c.currentTime + (when || 0), f = Det.midiToFreq(midi);
+      midi = Math.max(12, Math.min(108, +midi || 60)); dur = Math.max(0.1, Math.min(8, dur)); vel = Math.max(0.05, Math.min(1, vel)); // any piano note, C1 to E7 and beyond, never an error
+      var t = c.currentTime + (when || 0), f = Det.midiToFreq(midi), lowBoost = f < 90 ? 2.2 : (f < 140 ? 1.5 : 1);
       var out = c.createGain(); var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 9 + 800);
       out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vel * 0.5, t + 0.006);
       out.gain.exponentialRampToValueAtTime(vel * 0.16, t + 0.18); out.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.25);
@@ -1422,7 +1659,7 @@ var Snd = {
       [[1, 1, 'triangle'], [2, 0.42, 'sine'], [3, 0.2, 'sine'], [4, 0.09, 'sine'], [6, 0.04, 'sine']].forEach(function (p) {
         if (f * p[0] > 9000) return;
         var o = c.createOscillator(); o.type = p[2]; o.frequency.value = f * p[0] * (1 + p[0] * 0.0002);
-        var g = c.createGain(); g.gain.value = p[1]; o.connect(g); g.connect(out);
+        var g = c.createGain(); g.gain.value = p[1] * (p[0] > 1 ? lowBoost : 1); o.connect(g); g.connect(out);
         o.start(t); o.stop(t + dur + 0.3);
       });
       self.lastEnd = Math.max(self.lastEnd, performance.now() + (when || 0) * 1000 + (dur + 0.25) * 1000);
@@ -1507,24 +1744,91 @@ function fixedLayer(vbW, ts, o) {
   s += '<text class="ts" x="92" y="' + (ST.B + 25) + '" text-anchor="middle">' + ts + '</text><text class="ts" x="92" y="' + (ST.B + 53) + '" text-anchor="middle">4</text>';
   return s;
 }
-/* one note, drawn relative to (0,0)= note centre */
+/* ---- spelled notes, accidentals, any range, chords ----
+   A "spec" describes one note head: {m: midi, hand: 'L'|'R', d: diatonic step of the SPELLED letter (C4 = 28), acc: ''|'#'|'b'|'n' (sign to draw), label: name for the head, finger}
+   Events from World 1/2 have no spelling, so it is worked out from the midi number (sharps only, like before). */
+function evSpecs(e) {
+  return e.notes.map(function (m, j) {
+    return { m: m, hand: e.hands[j], d: e.dias ? e.dias[j] : dia(m), acc: e.accs ? e.accs[j] : (NOTE_ACC[m % 12] ? '#' : ''), label: e.names ? e.names[j] : NOTE_LET[m % 12], finger: e.fingers ? e.fingers[j] : undefined };
+  });
+}
+/* very high / low notes are written an octave (8va, 8vb) or two (15ma, 15mb) closer to the staff so there are never more than a few ledger lines */
+function rangeShift(d, hand) {
+  if (hand === 'L') return d >= 16 ? 0 : (d >= 9 ? 7 : 14);
+  return d <= 40 ? 0 : (d <= 47 ? 7 : 14);
+}
+function dispDia(d, hand) { var sh = rangeShift(d, hand); return hand === 'L' ? d + sh : d - sh; }
+function specY(sp) { return yFor(dispDia(sp.d, sp.hand), sp.hand); }
+var ACC_GLYPH = { '#': '♯', 'b': '♭', 'n': '♮' };
+/* "8va"-type signs: a run of neighbouring notes with the same sign only gets it once (on the first) */
+function octKey(e) { var k = ''; evSpecs(e).forEach(function (sp) { var sh = rangeShift(sp.d, sp.hand); if (sh) k += sp.hand + sh; }); return k; }
+function octSkip(prev, e) { return !!(prev && prev.type === 'note' && prev.notes && Math.abs(prev.beat + prev.dur - e.beat) < 1e-9 && prev.bar === e.bar && octKey(prev) && octKey(prev) === octKey(e)); }
+/* all heads of ONE hand (a single note or a chord), drawn around x = 0 with absolute y */
+function groupMarkup(specs, o) {
+  o = o || {};
+  var hand = specs[0].hand, dur = o.dur || 1, whole = dur >= 4, half = dur === 2 || dur === 3, eighth = dur < 1, mid = hand === 'L' ? 22 : 34, s = '', i, n;
+  var sp = specs.map(function (q) { var c = {}; for (var k in q) c[k] = q[k]; c.sh = rangeShift(c.d, hand); c.dd = hand === 'L' ? c.d + c.sh : c.d - c.sh; c.y = yFor(c.dd, hand); return c; });
+  sp.sort(function (a, b) { return a.dd - b.dd || a.m - b.m; });
+  n = sp.length;
+  var lo = sp[0].dd, hi = sp[n - 1].dd, up = Math.abs(lo - mid) > Math.abs(hi - mid) ? lo < mid : hi < mid;
+  // neighbouring steps (seconds) cannot sit on the same side of the stem
+  if (up) { for (i = 1; i < n; i++) if (sp[i].dd - sp[i - 1].dd === 1 && !sp[i - 1].flip) sp[i].flip = true; }
+  else { for (i = n - 2; i >= 0; i--) if (sp[i + 1].dd - sp[i].dd === 1 && !sp[i + 1].flip) sp[i].flip = true; }
+  var fl = up ? 19 : -19, minX = -17, maxX = 17;
+  sp.forEach(function (q) { q.dx = q.flip ? fl : 0; minX = Math.min(minX, -17 + q.dx); maxX = Math.max(maxX, 17 + q.dx); });
+  var seen = {};
+  sp.forEach(function (q) { ledgers(q.dd, hand).forEach(function (ld) { if (seen[ld]) return; seen[ld] = 1; var ly = yFor(ld, hand); s += '<line class="ledger" x1="' + minX + '" x2="' + maxX + '" y1="' + ly + '" y2="' + ly + '"/>'; }); });
+  if (!whole) {
+    var sx = up ? 9.4 : -9.4, y1 = up ? sp[0].y - 2 : sp[n - 1].y + 2, y2 = up ? sp[n - 1].y - 42 : sp[0].y + 42;
+    s += '<line class="stem" x1="' + sx + '" x2="' + sx + '" y1="' + y1 + '" y2="' + y2 + '"/>';
+    if (eighth) s += up ? '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 9 15 13 14 28"/>' : '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 -9 15 -13 14 -28"/>';
+  }
+  var shifted = null; sp.forEach(function (q) { if (q.sh && (!shifted || q.sh > shifted.sh)) shifted = q; });
+  if (shifted && !o.ghost && !o.skipOctl) {
+    var lab = hand === 'L' ? (shifted.sh > 7 ? '15mb' : '8vb') : (shifted.sh > 7 ? '15ma' : '8va');
+    s += hand === 'L' ? '<text class="octl" x="22" y="' + (shifted.y + 5) + '" text-anchor="start">' + lab + '</text>' : '<text class="octl" x="-10" y="22" text-anchor="start">' + lab + '</text>';
+  }
+  sp.forEach(function (q) {
+    var inner = '';
+    if (!o.ghost) inner += '<circle class="halo" r="20"/>';
+    inner += '<ellipse class="head ' + (half || whole ? 'hollow' : 'solid') + '" rx="' + (whole ? 12.5 : 10.5) + '" ry="' + (whole ? 8.5 : 7.5) + '" transform="rotate(' + (whole ? 0 : -20) + ')"/>';
+    if (dur === 3) inner += '<circle class="ndot" cx="19" cy="-1" r="3.2"/>';
+    if (q.acc) inner += '<text class="acc" x="' + (q.dx < 0 ? -24 + q.dx : -24) + '" y="6">' + ACC_GLYPH[q.acc] + '</text>';
+    if (!o.ghost) inner += '<text class="nm" y="4" text-anchor="middle">' + q.label + '</text>';
+    if (n === 1) {
+      var chipY, pawY;
+      if (hand === 'L') { chipY = (!up && !whole) ? 56 : 24; pawY = chipY + 26; } else { chipY = (up && !whole) ? -56 : -24; pawY = chipY - 27; }
+      if (!o.ghost && q.finger && !o.nochip) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + q.finger + '</text></g>';
+      if (!o.ghost && !o.nochip) inner += pawMarkup(pawY, hand);
+    }
+    s += '<g transform="translate(' + q.dx + ' ' + q.y + ')"><g class="bnc">' + inner + '</g></g>';
+  });
+  if (n > 1 && !o.ghost && !o.nochip) { // several heads of one hand: finger chips in a row above (right hand) or below (left hand) the chord
+    var cy, py, top = sp[n - 1].y, bot = sp[0].y, ch = '';
+    if (hand === 'L') { cy = (!up && !whole) ? bot + 56 : bot + 24; py = cy + 26; } else { cy = (up && !whole) ? top - 56 : top - 24; py = cy - 27; }
+    sp.forEach(function (q, k) { if (q.finger) ch += '<g class="fnum" transform="translate(' + ((k - (n - 1) / 2) * 23) + ' 0)"><circle r="10.5"/><text y="5" text-anchor="middle">' + q.finger + '</text></g>'; });
+    s += '<g transform="translate(0 ' + cy + ')"><g class="bnc">' + ch + pawMarkup(py - cy, hand) + '</g></g>';
+  }
+  return s;
+}
+function pawMarkup(y, hand) {
+  return '<g class="paw" transform="translate(0 ' + y + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
+}
+/* a whole event (one note, or a chord of 2-4 notes in one or both hands): left hand group first, then right hand group */
+function chordMarkup(specs, o) {
+  var g = { L: [], R: [] }, s = '';
+  specs.forEach(function (q) { g[q.hand].push(q); });
+  if (g.L.length && g.R.length) {
+    var yR = Math.max.apply(null, g.R.map(specY)), yL = Math.min.apply(null, g.L.map(specY));
+    if (yL - 12 > yR + 12) s += '<line class="tie" x1="0" x2="0" y1="' + (yR + 12) + '" y2="' + (yL - 12) + '"/>';
+  }
+  ['L', 'R'].forEach(function (h) { if (g[h].length) s += '<g class="np ' + h + '">' + groupMarkup(g[h], o) + '</g>'; });
+  return s;
+}
+/* one note, drawn relative to (0,0) with absolute y (callers wrap it in <g class="np R|L">) */
 function noteMarkup(midi, hand, o) {
   o = o || {};
-  var d = dia(midi), dur = o.dur || 1, y = yFor(d, hand), s = '';
-  var mid = hand === 'L' ? 22 : 34, up = d < mid, whole = dur >= 4, half = dur === 2 || dur === 3;
-  ledgers(d, hand).forEach(function (ld) { s += '<line class="ledger" x1="-17" x2="17" y1="' + (yFor(ld, hand) - y) + '" y2="' + (yFor(ld, hand) - y) + '"/>'; });
-  var inner = '';
-  if (!o.ghost) inner += '<circle class="halo" r="20"/>';
-  if (!whole) inner += '<line class="stem" x1="' + (up ? 9.4 : -9.4) + '" x2="' + (up ? 9.4 : -9.4) + '" y1="' + (up ? -2 : 2) + '" y2="' + (up ? -42 : 42) + '"/>';
-  inner += '<ellipse class="head ' + (half || whole ? 'hollow' : 'solid') + '" rx="' + (whole ? 12.5 : 10.5) + '" ry="' + (whole ? 8.5 : 7.5) + '" transform="rotate(' + (whole ? 0 : -20) + ')"/>';
-  if (dur === 3) inner += '<circle class="ndot" cx="' + 19 + '" cy="' + (-1) + '" r="3.2"/>';
-  if (NOTE_ACC[midi % 12]) inner += '<text class="acc" x="-24" y="6">♯</text>';
-  if (!o.ghost) inner += '<text class="nm" y="4" text-anchor="middle">' + NOTE_LET[midi % 12] + '</text>';
-  var chipY, pawY;
-  if (hand === 'L') { chipY = (!up && !whole) ? 56 : 24; pawY = chipY + 26; } else { chipY = (up && !whole) ? -56 : -24; pawY = chipY - 27; }
-  if (!o.ghost && o.finger && !o.nochip) inner += '<g class="fnum" transform="translate(0 ' + chipY + ')"><circle r="10.5"/><text y="5" text-anchor="middle">' + o.finger + '</text></g>';
-  if (!o.ghost && !o.nochip) inner += '<g class="paw" transform="translate(0 ' + pawY + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
-  return '<g transform="translate(0 ' + y + ')">' + s + '<g class="bnc">' + inner + '</g></g>';
+  return groupMarkup([{ m: midi, hand: hand, d: o.d !== undefined ? o.d : dia(midi), acc: NOTE_ACC[midi % 12] ? '#' : '', label: NOTE_LET[midi % 12], finger: o.finger }], o);
 }
 
 function Staff(el) {
@@ -1568,8 +1872,7 @@ Staff.prototype.load = function (steps) {
       return;
     }
     var g = '<g class="nt" data-i="' + i + '" transform="translate(' + x + ' 0)">';
-    if (st.notes.length === 2) g += '<line class="tie" x1="0" x2="0" y1="' + (yFor(dia(st.notes[1]), 'R') + 12) + '" y2="' + (yFor(dia(st.notes[0]), 'L') - 12) + '"/>';
-    st.notes.forEach(function (m, j) { g += '<g class="np ' + st.hands[j] + '">' + noteMarkup(m, st.hands[j], { dur: st.dur, finger: st.fingers[j] }) + '</g>'; });
+    g += chordMarkup(evSpecs(st), { dur: st.dur, skipOctl: octSkip(steps[i - 1], st) });
     g += '</g>';
     html += g;
   });
@@ -1602,7 +1905,7 @@ Staff.prototype.markDone = function (i, kind) {
   n.classList.add('done'); n.classList.remove('cur');
   var b = n.querySelectorAll('.bnc'); // bounce each head
   [].forEach.call(b, function (e) { e.classList.remove('hit'); void e.getBoundingClientRect(); e.classList.add('hit'); });
-  var st = this.steps[i], x = 0, y = yFor(dia(st.notes[st.notes.length - 1]), st.hands[st.notes.length - 1]);
+  var st = this.steps[i], x = 0, y = Math.max(24, specY(evSpecs(st).pop()));
   var fx = document.createElementNS(SVGNS, 'g');
   fx.setAttribute('class', 'fx ' + (kind === 'fish' ? 'fxfish' : 'fxspark'));
   fx.setAttribute('transform', 'translate(' + (this.xs[i] + 16) + ' ' + (y - 14) + ')');
@@ -1651,14 +1954,14 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, stars3: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
   save: function () {
     try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { if (this.ok) { this.ok = false; App.toast('Progress cannot be saved in this browser, but you can keep playing!'); } }
   },
-  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
+  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.stars3 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
 };
 function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
@@ -1776,6 +2079,7 @@ var Mic = {
       var ev = out.events[i];
       if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
       else if (ev.type === 'dyad') App.dyad(ev);
+      else if (ev.type === 'attack') App.attack(ev);
     }
   },
   paint: function (rms, live, now) {
@@ -1938,10 +2242,10 @@ var MapScr = {
   raf: 0, walkers: [],
   badge: ['R', 'R', 'L', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R', 'L', 'R+L'],
   build: function () {
-    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="wtabs" id="wTabs"><button class="wtab" data-w="1"><b>World 1</b><small>Cat Town</small></button><button class="wtab" data-w="2"><b>World 2</b><small>Rhythm Road</small></button></div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
+    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="wtabs" id="wTabs"><button class="wtab" data-w="1"><b>World 1</b><small>Cat Town</small></button><button class="wtab" data-w="2"><b>World 2</b><small>Rhythm Road</small></button><button class="wtab" data-w="3"><b>Repertoire</b><small>My Book</small></button></div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
     $$('.wtab', $('#wTabs')).forEach(function (b) { b.addEventListener('click', function () { var w = +b.getAttribute('data-w'); if (Store.d.world === w) return; Store.d.world = w; Store.save(); MapScr.render(); }); });
   },
-  pick: function (lv) { Store.d.world = 2; Store.save(); this.open(); LevelPick.open(lv); },
+  pick: function (lv) { Store.d.world = lv.world === 3 ? 3 : 2; Store.save(); this.open(); LevelPick.open(lv); },
   layout: function () {
     var port = window.innerHeight > window.innerWidth, pts = [], i;
     var W = port ? 760 : 1100, H = port ? 1100 : 650;
@@ -1987,7 +2291,24 @@ var MapScr = {
     s += '<text text-anchor="middle" y="' + (l2 ? 90 : 96) + '" style="font-size:18.5px">' + l1 + '</text>' + (l2 ? '<text text-anchor="middle" y="110" style="font-size:18.5px">' + l2 + '</text>' : '');
     return s + '</g>';
   },
-  render: function () { var w = Store.d.world === 2 ? 2 : 1; $$('.wtab', $('#wTabs')).forEach(function (b) { b.classList.toggle('sel', +b.getAttribute('data-w') === w); }); if (w === 2) this.render2(); else this.render1(); },
+  render: function () {
+    var w = Store.d.world === 3 ? 3 : (Store.d.world === 2 ? 2 : 1); $$('.wtab', $('#wTabs')).forEach(function (b) { b.classList.toggle('sel', +b.getAttribute('data-w') === w); });
+    var mb = $('#mapbox'); if (mb) mb.classList.toggle('rep', w === 3);
+    if (w === 3) this.render3(); else if (w === 2) this.render2(); else this.render1();
+  },
+  /* World 3: a plain, pretty list of song cards (no map) */
+  render3: function () {
+    var box = $('#mapbox'); if (!box) return; cancelAnimationFrame(this.raf); this.walkers = [];
+    var done = Store.d.stars3 || {}, nextId = 0, h = '', q;
+    for (q = 0; q < LEVELS3.length; q++) if (!done[LEVELS3[q].id]) { nextId = LEVELS3[q].id; break; }
+    LEVELS3.forEach(function (lv) {
+      var st = done[lv.id] || 0, cid = CAT_BY[lv.cat] ? lv.cat : 'caty';
+      h += '<button class="repcard' + (lv.id === nextId ? ' next' : '') + '" data-lv="' + lv.id + '"><div class="rnum">' + lv.id + '</div><div class="rcat">' + catEl(cid, { anim: true }) + '</div><div class="rtxt"><div class="rtt">' + lv.title + '</div><div class="rsub">' + lv.sub + '</div><div class="rpage">' + lv.page + '</div><div class="rstars">' + starsHTML(st, 'ico') + '</div></div></button>';
+    });
+    if (!LEVELS3.length) h = '<div class="repnote">No songs are loaded yet.</div>';
+    box.innerHTML = '<div class="replist">' + h + '</div>';
+    $$('.repcard', box).forEach(function (n) { n.addEventListener('click', function () { LevelPick.open(LEVELS3[+n.getAttribute('data-lv') - 1]); }); });
+  },
   render1: function () {
     var box = $('#mapbox'); if (!box) return;
     var L = this.layout(), d = this.pathD(L.path), self = this, s = '';
@@ -2247,7 +2568,7 @@ function pawG(fill, stroke, sc, dash) {
   return '<g transform="scale(' + sc + ')"><ellipse cy="5" rx="9.5" ry="8" ' + a + '/><circle cx="-11.5" cy="-3.5" r="4.2" ' + a + '/><circle cx="-4" cy="-11" r="4.2" ' + a + '/><circle cx="4" cy="-11" r="4.2" ' + a + '/><circle cx="11.5" cy="-3.5" r="4.2" ' + a + '/></g>';
 }
 function napCatSVG(dur) {
-  var w = dur >= 2 ? 1.18 : 1;
+  var w = dur >= 2 ? 1.18 : (dur < 1 ? 0.6 : 1);
   return '<g class="napcat" transform="scale(' + w + ')"><ellipse cx="0" cy="9" rx="24" ry="12" fill="#c9a37a"/><ellipse cx="-14" cy="3" rx="12" ry="10" fill="#c9a37a"/><path d="M-24 -3 l2 -10 l8 7z M-6 -3 l-1 -10 l-8 7z" fill="#c9a37a"/><path d="M-20 3 q3 3.2 6.4 0 M-12 3 q3 3.2 6.4 0" stroke="#5b3b3b" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="-14" cy="8" rx="2.6" ry="1.8" fill="#e58aa0"/><path d="M8 4 q10 -3 14 4" stroke="#b08a60" stroke-width="5" fill="none" stroke-linecap="round"/><text class="zz z1" x="8" y="-8">z</text><text class="zz z2" x="19" y="-18">Z</text></g>';
 }
 function fixedTap(vbW) {
@@ -2324,14 +2645,24 @@ RStaff.prototype.load = function (all, ts, total, tap) {
     var g = '<g class="nt rn" data-i="' + i + '" transform="translate(' + x + ' 0)">';
     if (tap) g += '<g transform="translate(0 42)"><g class="np R">' + noteMarkup(71, 'R', { dur: e.dur, nochip: true }) + '</g></g>';
     else {
-      if (e.notes.length === 2) g += '<line class="tie" x1="0" x2="0" y1="' + (yFor(dia(e.notes[1]), 'R') + 12) + '" y2="' + (yFor(dia(e.notes[0]), 'L') - 12) + '"/>';
-      e.notes.forEach(function (m, j) { g += '<g class="np ' + e.hands[j] + '">' + noteMarkup(m, e.hands[j], { dur: e.dur, nochip: true }) + '</g>'; });
+      g += chordMarkup(evSpecs(e), { dur: e.dur, nochip: true, skipOctl: octSkip(all[i - 1], e) });
     }
     g += '</g>';
     // lane under the notes: finger chips that turn into paw stamps
     g += '<g class="lane" data-i="' + i + '" transform="translate(' + x + ' ' + RS.LANE + ')">';
     if (tap) g += '<g class="chips"><circle class="tapdot" r="11"/></g>';
-    else { g += '<g class="chips">'; e.notes.forEach(function (m, j) { var dx = e.notes.length === 2 ? (e.hands[j] === 'L' ? -15 : 15) : 0; g += '<g class="fnum ' + e.hands[j] + '" transform="translate(' + dx + ' 0)"><circle r="12"/><text y="5.5" text-anchor="middle">' + e.fingers[j] + '</text></g>'; }); g += '</g>'; }
+    else {
+      var nn = e.notes.length, small = nn >= 3 || (nn === 2 && e.dur < 1), cr = nn >= 3 ? 9.5 : (small ? 10 : 12);
+      g += '<g class="chips">';
+      e.notes.forEach(function (m, j) {
+        var dx = 0, dy = 0;
+        if (nn === 2) dx = (e.dur < 1 ? 11 : 15) * (e.hands[j] === 'L' ? -1 : 1);
+        else if (nn >= 3) { dx = (j % 2 ? 10 : -10); dy = j < 2 ? -11 : 11; if (nn === 3 && j === 2) dx = 0; }
+        g += '<g class="fnum ' + e.hands[j] + '" transform="translate(' + dx + ' ' + dy + ')"><circle r="' + cr + '"/><text y="' + (small ? 4.5 : 5.5) + '" text-anchor="middle"' + (small ? ' style="font-size:13px"' : '') + '>' + e.fingers[j] + '</text></g>';
+      });
+      g += '</g>';
+      if (e.anyNote) g += '<text class="anytxt" y="32">' + (e.dur < 1 ? 'any' : 'any key!') + '</text>';
+    }
     g += '<g class="stampslot"></g></g>';
     if (e.dur >= 2) {
       var W = e.dur * U - 12, label = ''; for (var q = 1; q <= e.dur; q++) label += (q > 1 ? '-' : '') + q;
@@ -2381,7 +2712,7 @@ RStaff.prototype.setNames = function (b) { this.svg.classList.toggle('names', b)
 var Rhythm = {
   state: 'idle', lv: null, ts: 4, bpm: 50, beatMs: 1200, startMs: 0, pausedBeat: 0, cEnd: 0, mvPassed: 0, lastBeat: -999, lastCount: -1, raf: 0, timers: [],
   all: [], evs: [], moves: [], counts: { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }, ticks: [], acc: [], lastOnsetMs: 0, demo: false, curI: null, finished: false, wrong: 0,
-  speedOf: function (id) { var sid = (Store.d.speed || {})[id] || 'sleepy'; return SPEEDS.filter(function (s) { return s.id === sid; })[0] || SPEEDS[0]; },
+  speedOf: function (id) { var sid = (Store.d.speed || {})[id] || 'sleepy'; /* id is lvKey(lv): 5 / 'r5' */ return SPEEDS.filter(function (s) { return s.id === sid; })[0] || SPEEDS[0]; },
   setSpeed: function (id, sid) { Store.d.speed = Store.d.speed || {}; Store.d.speed[id] = sid; Store.save(); },
   isOn: function () { return Play.active && Play.mode === 'time'; },
   clock: function () {
@@ -2397,10 +2728,11 @@ var Rhythm = {
   /* ---- start a run ---- */
   begin: function (lv, o) {
     o = o || {}; this.stopAll();
-    var self = this, sp = this.speedOf(lv.id);
+    var self = this, sp = this.speedOf(lvKey(lv));
     this.lv = lv; this.ts = lv.song.ts; this.tap = lv.tap; this.sp = sp; this.bpm = sp.bpm; this.beatMs = 60000 / sp.bpm; this.demo = !!o.demo;
     this.all = lv.parsed.events.map(function (e) { var c = {}; for (var k in e) c[k] = e[k]; return c; });
     this.evs = []; this.all.forEach(function (e, i) { e.i = i; if (e.type === 'note') { e.res = null; self.evs.push(e); } });
+    this.setupEvents();
     this.moves = this.all.filter(function (e) { return e.type === 'move'; });
     this.total = lv.parsed.totalBeats; this.counts = { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }; this.wrong = 0; this.finished = false;
     this.mvPassed = 0; this.cEnd = 0; this.lastBeat = -999; this.lastCount = -1; this.curI = null; this.acc = []; this.lastOnsetMs = 0; this.missPtr = 0; this.napSeen = {};
@@ -2410,11 +2742,24 @@ var Rhythm = {
     $('#pCount').classList.remove('show');
     var spc = $('#spdChip'); if (spc) spc.innerHTML = catEl(sp.cat, { view: 'head' }) + '<span>' + sp.name + ' · ' + sp.bpm + '</span>';
     if (this.demo) Play.say('Listen to me count and play!');
+    else if (lv.hint) Play.say(lv.hint);
     else Play.say(this.tap ? 'Tap the drum on every beat!' : 'Get ready to count!');
     this.state = 'ready';
     this.timers.push(setTimeout(function () { self.countIn(0); }, this.demo ? 700 : 1300));
     this.loop();
   },
+  /* how each note is judged: 'pair' = two notes together (chroma check), 'any' = any onset counts, 'single' = one key note (3-4 note chords use their top right-hand note); win = how far (in beats) from the written beat a press still counts, smaller for quick eighths so one press can never count for two notes */
+  setupEvents: function () {
+    var evs = this.evs;
+    evs.forEach(function (e, k) {
+      e.mode = e.tap ? 'tap' : (e.anyNote ? 'any' : (e.notes.length === 2 ? 'pair' : 'single'));
+      e.key = e.mode === 'single' ? (e.notes.length === 1 ? e.notes[0] : repKey(e.notes, e.hands)) : null;
+      var gap = 99; if (k > 0) gap = Math.min(gap, e.beat - evs[k - 1].beat); if (k < evs.length - 1) gap = Math.min(gap, evs[k + 1].beat - e.beat);
+      e.win = gap >= 1 ? MAXWIN : Math.max(0.2, Math.min(MAXWIN, gap * 0.5));
+    });
+  },
+  /* when a note counts as missed: the window after the beat, plus (for quick eighths only) the time the ear needs to hear it, so a note played on time is never stamped "missed" before the microphone reports it */
+  missAt: function (e) { return e.beat + e.win + (e.win < MAXWIN ? ((Store.d.lat === undefined ? 90 : Store.d.lat) + 140) / this.beatMs : 0); },
   restart: function () { if (!this.lv) return; this.begin(this.lv, { demo: false }); },
   setPos: function () {
     var h = this.pos ? ['L', 'R'] : []; Play.kb.setPos(this.pos ? posList(this.pos, h) : []);
@@ -2425,7 +2770,7 @@ var Rhythm = {
     for (var i = 1; i <= this.ts; i++) h += '<div class="bn' + (i === 1 ? ' one' : '') + '" data-n="' + i + '">' + i + '</div>';
     $('#pBeat').innerHTML = h + '</div><button class="spdchip" id="spdChip" aria-label="Change speed"></button>';
     var self = this; $('#spdChip').addEventListener('click', function () {
-      var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(self.lv.id, nx.id); self.begin(self.lv, {});
+      var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(lvKey(self.lv), nx.id); self.begin(self.lv, {});
       Play.say(nx.name + ' speed: ' + nx.bpm + ' beats a minute');
     });
   },
@@ -2471,11 +2816,11 @@ var Rhythm = {
       return;
     }
     // ---- misses ----
-    this.evs.forEach(function (e) { if (!e.res && t > e.beat + MAXWIN) self.setResult(e, 'missed', 0); });
+    this.evs.forEach(function (e) { if (!e.res && t > self.missAt(e)) self.setResult(e, 'missed', 0); });
     // ---- together notes: tell the listener which two notes to look for ----
-    var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= e.beat + MAXWIN && e.notes.length === 2 && t >= e.beat - 1.1) up = e; });
-    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= e.beat + MAXWIN && t >= e.beat - 1.1) nx1 = e; });
-    Mic.setTargets(up ? up.notes : (nx1 ? nx1.notes : null));
+    var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= self.missAt(e) && e.mode === 'pair' && t >= e.beat - 1.1) up = e; });
+    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= self.missAt(e) && t >= e.beat - 1.1) nx1 = e; });
+    Mic.setTargets(up ? up.notes : (nx1 && nx1.key !== null && nx1.mode === 'single' ? [nx1.key] : (nx1 && nx1.mode === 'tap' ? nx1.notes : null)));
     this.updateCur(t); this.updateHolds(t);
     // ---- move break ----
     var mv = this.moves[this.mvPassed];
@@ -2484,7 +2829,7 @@ var Rhythm = {
     if (t >= this.total + 0.5) this.finish();
   },
   updateCur: function (t) {
-    var nx = null; this.evs.forEach(function (e) { if (!nx && !e.res && (e.beat > t - MAXWIN) && !e.played) nx = e; });
+    var nx = null; this.evs.forEach(function (e) { if (!nx && !e.res && (e.beat > t - e.win) && !e.played) nx = e; });
     if (this.demo) { var ps = null; this.evs.forEach(function (e) { if (e.played && t < e.beat + Math.min(e.dur, 1)) ps = e; }); nx = ps; }
     var i = nx ? nx.i : null;
     if (i !== this.curI) { this.curI = i; this.rs.setCur(i); if (nx && !this.tap) Play.kb.setTarget(nx.notes); else Play.kb.setTarget([]); }
@@ -2503,8 +2848,8 @@ var Rhythm = {
     if (bi === 0 && !this.demo) Play.say(this.tap ? 'Go! Tap on each number!' : 'Go! Keep counting!', 1400);
     var e = this.eventAt(bi + 0.01); if (!e || this.demo) return;
     var sp = this.lv.song.patterns;
-    if (e.type === 'rest') { Play.say('Cat nap! Count ' + (e.bib + (bi - e.beat) + 1)); this.rs.bounceRest(e.i); var w = catWrap($('#pCatBox')); mood(w, 'sleepy', this.beatMs * 0.9); }
-    else if (e.dur > 1 && bi > e.beat) Play.say(e.res && e.res.k !== 'missed' ? 'Hold it… ' + (bi - e.beat + 1) + '!' : 'Keep counting… ' + (bi - e.beat + 1));
+    if (e.type === 'rest') { Play.say('Cat nap! Count ' + (Math.floor(e.bib + (bi - e.beat) + 1e-9) + 1)); this.rs.bounceRest(e.i); var w = catWrap($('#pCatBox')); mood(w, 'sleepy', this.beatMs * 0.9); }
+    else if (e.dur >= 2 && bi >= e.beat + 1 - 1e-9) { var cnt = Math.floor(bi - e.beat + 1e-9) + 1; Play.say(e.res && e.res.k !== 'missed' ? 'Hold it… ' + cnt + '!' : 'Keep counting… ' + cnt); }
     else if (sp && e.bib === 0 && sp.indexOf(e.bar) >= 0 && bi === e.beat) Play.say('Pattern ' + (sp.indexOf(e.bar) + 1) + '!', 1500);
   },
   showCount: function (n) {
@@ -2551,22 +2896,23 @@ var Rhythm = {
     if (src !== 'mic') {
       midis.forEach(function (m) { self.acc.push({ m: m, t: now, ob: ob, used: false }); });
       this.acc = this.acc.filter(function (a) { return now - a.t < 1800; });
-      var tg = this.evs.filter(function (e) { return !e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN; });
+      var tg = this.evs.filter(function (e) { return !e.res && e.mode === 'pair' && Math.abs(ob - e.beat) <= e.win; });
       for (var j = 0; j < tg.length; j++) {
         var e2 = tg[j], hits = e2.notes.map(function (n) { return self.acc.filter(function (a) { return !a.used && Math.abs(a.ob - e2.beat) <= MAXWIN && matchNote(a.m, n); })[0]; });
         if (hits.every(Boolean)) { var obs = Math.min(hits[0].ob, hits[1].ob); this.acc = []; this.setResult(e2, this.kind(obs - e2.beat), obs - e2.beat, true); return; }
       }
     }
     this.evs.forEach(function (e) {
-      if (e.res || e.notes.length === 2 || Math.abs(ob - e.beat) > MAXWIN) return;
-      if (e.tap || midis.some(function (m) { return matchNote(m, e.notes[0]); })) cands.push(e);
+      if (e.res || e.mode === 'pair' || Math.abs(ob - e.beat) > e.win) return;
+      if (e.mode === 'any') { if (now - self.lastOnsetMs > 150) cands.push(e); return; } /* any note counts (but one sound = one note) */
+      if (e.tap || midis.some(function (m) { return matchNote(m, e.key); })) cands.push(e);
     });
     var best = null;
     cands.forEach(function (c) { var d = Math.abs(ob - c.beat); if (!best || d < best.d - 0.06) best = { c: c, d: d }; });
     if (best) { this.acc.forEach(function (a) { if (a.t === now) a.used = true; }); this.setResult(best.c, this.kind(ob - best.c.beat), ob - best.c.beat, true); return; }
     // wrong note: show it kindly, never stop the music
-    var near = null; this.evs.forEach(function (e) { if (!e.res && Math.abs(ob - e.beat) <= MAXWIN && (!near || Math.abs(ob - e.beat) < Math.abs(ob - near.beat))) near = e; });
-    if (near && near.notes.length !== 2) {
+    var near = null; this.evs.forEach(function (e) { if (!e.res && Math.abs(ob - e.beat) <= e.win && (!near || Math.abs(ob - e.beat) < Math.abs(ob - near.beat))) near = e; });
+    if (near && near.mode === 'single') {
       this.wrong++; this.rs.ghost(near.i, midis[0]); mood(catWrap($('#pCatBox')), 'tilt', 1200);
       Play.say(pick(['Almost! Look at the glowing key.', 'Oops, that was a different note. Keep going!', 'Hmm, try the glowing key!']), 1500);
     }
@@ -2575,8 +2921,16 @@ var Rhythm = {
     if (this.state !== 'play' || this.demo || !ev.found.every(Boolean)) return;
     var now = ev.t - ev.age, ob = (now - (Store.d.lat === undefined ? 90 : Store.d.lat) - this.startMs) / this.beatMs;
     if (now <= this.lastOnsetMs + 60) return;
-    var best = null; this.evs.forEach(function (e) { if (!e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
+    var best = null; this.evs.forEach(function (e) { if (!e.res && e.mode === 'pair' && Math.abs(ob - e.beat) <= e.win && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
     if (best) { this.lastOnsetMs = now; this.setResult(best, this.kind(ob - best.beat), ob - best.beat, true); }
+  },
+  /* a bare sound onset (the mic heard a hit but no clear pitch): counts for "any note" events only */
+  attack: function (ev) {
+    if (this.demo || this.finished || this.state !== 'play') return;
+    var now = ev.t, ob = (now - (Store.d.lat === undefined ? 90 : Store.d.lat) - this.startMs) / this.beatMs, best = null;
+    if (now - this.lastOnsetMs <= 150) return;
+    this.evs.forEach(function (e) { if (!e.res && e.mode === 'any' && Math.abs(ob - e.beat) <= e.win && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
+    if (best) this.setResult(best, this.kind(ob - best.beat), ob - best.beat, true);
   },
   kind: function (d) { var a = Math.abs(d); return a <= PERFECT ? 'perfect' : (a <= GOOD ? 'good' : (d < 0 ? 'early' : 'late')); },
   setResult: function (e, kind, d, played) {
@@ -2598,9 +2952,9 @@ var Rhythm = {
     if (this.finished) return; this.pausedBeat = Math.max(this.clock(), this.total); this.finished = true; this.state = 'done'; Mic.setTargets(null);
     cancelAnimationFrame(this.raf);
     var s = this.stats(), lv = this.lv, self = this, c = this.counts;
-    var first = Store.d.cats.indexOf(lv.cat) < 0, unl = null;
-    Store.d.stars2 = Store.d.stars2 || {};
-    if (s.stars > (Store.d.stars2[lv.id] || 0)) Store.d.stars2[lv.id] = s.stars;
+    var w3 = lv.world === 3, sk = w3 ? 'stars3' : 'stars2', first = !w3 && Store.d.cats.indexOf(lv.cat) < 0, unl = null, wd = w3 ? 3 : 2;
+    Store.d[sk] = Store.d[sk] || {};
+    if (s.stars > (Store.d[sk][lv.id] || 0)) Store.d[sk][lv.id] = s.stars;
     if (first) { Store.d.cats.push(lv.cat); unl = CAT_BY[lv.cat]; }
     Store.save();
     var ic = function (col, txt) { return '<span class="rsi" style="color:' + col + '">' + ICON.paw + '</span>'; };
@@ -2609,12 +2963,12 @@ var Rhythm = {
       cell('perfect', ic('#ffc928'), c.perfect, 'Perfect') + cell('good', ic('#ff8fb0'), c.good, 'Good') +
       cell('early', '<span class="rsi tagi">early</span>', c.early, 'A bit early') + cell('late', '<span class="rsi tagi">late</span>', c.late, 'A bit late') +
       cell('missed', '<span class="rsi" style="color:#c9c2cc">' + ICON.paw + '</span>', c.missed, 'Missed') + '</div>';
-    var btns = [{ label: 'Play again', cls: 'pink', fn: function () { Play.open(lv.id, { world: 2, mode: 'time' }); } }];
+    var btns = [{ label: 'Play again', cls: 'pink', fn: function () { Play.open(lv.id, { world: wd, mode: 'time' }); } }];
     var sp = this.sp, si = SPEEDS.indexOf(sp);
-    if (s.pct < 60 && si > 0) btns.push({ label: 'Try Sleepy speed!', cls: 'sky', fn: function () { self.setSpeed(lv.id, 'sleepy'); Play.open(lv.id, { world: 2, mode: 'time' }); } });
-    else if (s.pct < 60) btns.push({ label: 'Learn the notes', cls: 'sky', fn: function () { Play.open(lv.id, { world: 2, mode: 'learn' }); } });
-    if (s.stars === 3 && si < SPEEDS.length - 1) { var nx = SPEEDS[si + 1]; btns.push({ label: 'Try ' + nx.name + ' speed!', cls: 'lav', fn: function () { self.setSpeed(lv.id, nx.id); Play.open(lv.id, { world: 2, mode: 'time' }); } }); }
-    var next = LEVELS2[lv.id]; if (next) btns.push({ label: 'Next song', cls: 'mint', fn: function () { MapScr.pick(next); } });
+    if (s.pct < 60 && si > 0) btns.push({ label: 'Try Sleepy speed!', cls: 'sky', fn: function () { self.setSpeed(lvKey(lv), 'sleepy'); Play.open(lv.id, { world: wd, mode: 'time' }); } });
+    else if (s.pct < 60) btns.push({ label: 'Learn the notes', cls: 'sky', fn: function () { Play.open(lv.id, { world: wd, mode: 'learn' }); } });
+    if (s.stars === 3 && si < SPEEDS.length - 1) { var nx = SPEEDS[si + 1]; btns.push({ label: 'Try ' + nx.name + ' speed!', cls: 'lav', fn: function () { self.setSpeed(lvKey(lv), nx.id); Play.open(lv.id, { world: wd, mode: 'time' }); } }); }
+    var next = (w3 ? LEVELS3 : LEVELS2)[lv.id]; if (next) btns.push({ label: 'Next song', cls: 'mint', fn: function () { MapScr.pick(next); } });
     btns.push({ label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } });
     var line = s.stars === 3 ? 'Three stars! You counted like a star!' : (s.stars === 2 ? 'Two stars! Nice counting!' : 'Good try! Counting gets easier every time.');
     Celeb.show({ title: lv.boss ? 'What a concert, Jasmine!' : pick(['Great counting, Jasmine!', 'Meow-velous timing!', 'Purr-fect playing!']), stars: s.stars, cat: unl, festive: lv.festive, stage: lv.boss, buttons: btns, line: line, extra: extra });
@@ -2625,21 +2979,21 @@ var Rhythm = {
 /* ---------- "Play in time" level picker ---------- */
 var LevelPick = {
   open: function (lv) {
-    var ov = $('#ovPick'), sp = Rhythm.speedOf(lv.id), st = (Store.d.stars2 || {})[lv.id] || 0;
+    var ov = $('#ovPick'), sp = Rhythm.speedOf(lvKey(lv)), st = (Store.d[lv.world === 3 ? 'stars3' : 'stars2'] || {})[lv.id] || 0, wd = lv.world === 3 ? 3 : 2;
     var spd = SPEEDS.map(function (s) {
       return '<button class="spdbtn' + (s.id === sp.id ? ' sel' : '') + '" data-sp="' + s.id + '"><div class="spdcat">' + catEl(s.cat, { view: 'head', cls: s.id === 'sleepy' ? 'sleepy' : '' }) + '</div><b>' + s.name + '</b><small>' + s.bpm + ' beats</small></button>';
     }).join('');
-    ov.innerHTML = '<div class="ovcard pickcard"><div class="pkhead"><div class="pkcat">' + catEl(lv.cat, { anim: true }) + '</div><div><h2>' + lv.id + '. ' + lv.title + '</h2><p class="pksub">' + lv.sub + ' · ' + lv.song.ts + '/4 time</p><div class="starsrow small">' + starsHTML(st, 'ico') + '</div></div></div>' +
+    ov.innerHTML = '<div class="ovcard pickcard"><div class="pkhead"><div class="pkcat">' + catEl(lv.cat, { anim: true }) + '</div><div><h2>' + lv.id + '. ' + lv.title + '</h2><p class="pksub">' + lv.sub + (lv.page ? ' · ' + lv.page : '') + ' · ' + lv.song.ts + '/4 time</p><div class="starsrow small">' + starsHTML(st, 'ico') + '</div></div></div>' + (lv.hint ? '<div class="pkhint">' + lv.hint + '</div>' : '') +
       '<div class="pklab">How fast?</div><div class="spdrow" id="spdRow">' + spd + '</div>' +
       '<div class="btns pkbtns"><button class="btn sky big" data-pk="learn">' + (lv.tap ? ICON.play + 'Listen first' : ICON.note + 'Learn the notes') + '</button><button class="btn mint big" data-pk="time">' + ICON.paw + 'Play in time</button></div>' +
       '<button class="btn white pkclose" data-pk="close">Back to map</button></div>';
     ov.classList.add('show');
-    $$('.spdbtn', ov).forEach(function (b) { b.addEventListener('click', function () { Rhythm.setSpeed(lv.id, b.getAttribute('data-sp')); $$('.spdbtn', ov).forEach(function (x) { x.classList.toggle('sel', x === b); }); }); });
+    $$('.spdbtn', ov).forEach(function (b) { b.addEventListener('click', function () { Rhythm.setSpeed(lvKey(lv), b.getAttribute('data-sp')); $$('.spdbtn', ov).forEach(function (x) { x.classList.toggle('sel', x === b); }); }); });
     $$('[data-pk]', ov).forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-pk'); LevelPick.close();
-        if (k === 'time') Play.open(lv.id, { world: 2, mode: 'time' });
-        else if (k === 'learn') { if (lv.tap) Play.open(lv.id, { world: 2, mode: 'time', demo: true }); else Play.open(lv.id, { world: 2, mode: 'learn' }); }
+        if (k === 'time') Play.open(lv.id, { world: wd, mode: 'time' });
+        else if (k === 'learn') { if (lv.tap) Play.open(lv.id, { world: 2, mode: 'time', demo: true }); else Play.open(lv.id, { world: wd, mode: 'learn' }); }
       });
     });
   },
@@ -2709,7 +3063,7 @@ var Play = {
     this.staff = new Staff($('#pStaff'));
     $('#pStaff').insertAdjacentHTML('beforeend', '<div class="rstaffhost" id="pRStaff"></div>');
     $('#pDrum').addEventListener('pointerdown', function (e) { e.preventDefault(); var d = $('#pDrum'); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); Snd.drum(); Mic.ignore(250); if (Play.mode === 'time') Rhythm.notes([60], 'tap'); });
-    this.kb = new KB($('#pKb'), 43, 74, { onTap: function (m) { App.tap(m); } });
+    this.kb = new KB($('#pKb'), 43, 74, { onTap: function (m) { App.tap(m); } }); this.kbKey = '43-74';
     var self = this;
     if (window.ResizeObserver) new ResizeObserver(function () { if (App.screen === 'play' && self.mode !== 'time') self.staff.resize(); }).observe($('#pStaff'));
     $('#pListen').addEventListener('click', function () { self.listen(); });
@@ -2723,14 +3077,14 @@ var Play = {
   open: function (id, o) {
     o = o || {};
     if (!this.built) this.build();
-    this.world = o.world === 2 ? 2 : 1; this.mode = this.world === 2 ? (o.mode || 'time') : 'learn';
+    this.world = o.world === 3 ? 3 : (o.world === 2 ? 2 : 1); this.mode = this.world >= 2 ? (o.mode || 'time') : 'learn'; this.ensureKb();
     if (this.built && Rhythm.state !== 'idle') Rhythm.stopAll();
     Rhythm.finished = true; Rhythm.lv = null; Rhythm.demo = false;
-    this.lv = (this.world === 2 ? LEVELS2 : LEVELS)[id - 1]; this.stopListen(true); this.closeMove(true);
+    this.lv = (this.world === 3 ? LEVELS3 : (this.world === 2 ? LEVELS2 : LEVELS))[id - 1]; this.stopListen(true); this.closeMove(true);
     var sc = $('#s-play'); sc.classList.toggle('rhy', this.mode === 'time'); sc.classList.toggle('tapmode', this.mode === 'time' && !!this.lv.tap);
-    if (this.world === 2) { Store.d.world = 2; Store.save(); }
-    this.staff.ts = this.world === 2 ? this.lv.song.ts : 4;
-    if (this.world === 2) $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span><div style="line-height:1.1;min-width:0">' + this.lv.title + '<div style="font-size:15px;opacity:.65;font-weight:700">' + this.lv.sub + '</div></div>';
+    if (this.world >= 2) { Store.d.world = this.world; Store.save(); }
+    this.staff.ts = this.world >= 2 ? this.lv.song.ts : 4;
+    if (this.world >= 2) $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span><div style="line-height:1.1;min-width:0">' + this.lv.title + '<div style="font-size:15px;opacity:.65;font-weight:700">' + this.lv.sub + '</div></div>';
     else $('#pTitle').innerHTML = '<span style="color:#ff5c9a">' + id + '.</span> ' + this.lv.title + ' <span style="font-size:17px;opacity:.65;font-weight:700">' + this.lv.sub + '</span>';
     $('#pCatBox').innerHTML = catEl('caty', { anim: true, acc: this.lv.festive ? 'santa' : undefined });
     var old = $('.snowlayer', $('#pStaff')); if (old) old.remove();
@@ -2768,6 +3122,25 @@ var Play = {
     var w = catWrap($('#pCatBox')); if (w) { w.classList.remove('happy', 'dance'); }
     this.target(true);
   },
+  /* the finger chips shown on the keyboard: World 1/2 show the whole hand position, World 3 (any position) shows just the notes being played */
+  hintList: function (st) {
+    if (this.world === 3 || !st.pos || !POS[st.pos]) return st.notes.map(function (m, j) { return { midi: m, hand: st.hands[j], finger: st.fingers[j] }; });
+    return posList(st.pos, st.hand === 'B' ? ['L', 'R'] : [st.hand]);
+  },
+  /* what the microphone should listen for: 1 note, a pair, or for bigger chords just the key note; nothing for "any note" steps */
+  micFor: function (st) {
+    if (st.anyNote) return null;
+    if (st.notes.length >= 3) return [repKey(st.notes, st.hands)];
+    return st.notes;
+  },
+  /* the on-screen keyboard: wider for the Repertoire book (its notes go beyond the old five-finger range) */
+  ensureKb: function () {
+    var key = this.world === 3 ? '43-79' : '43-74';
+    if (this.kbKey === key) return;
+    var old = $('#pKb'), fresh = old.cloneNode(false); old.parentNode.replaceChild(fresh, old);
+    this.kb = new KB(fresh, this.world === 3 ? 43 : 43, this.world === 3 ? 79 : 74, { onTap: function (m) { App.tap(m); } }); this.kbKey = key;
+    this.kb.setNames(Store.d.names);
+  },
   cur: function () { return this.steps[this.idx]; },
   say: function (t, ms) {
     var s = $('#pSay'); s.textContent = t; s.classList.remove('pulse'); void s.offsetWidth; s.classList.add('pulse');
@@ -2777,7 +3150,10 @@ var Play = {
     var st = this.cur(); if (!st || this.finished) return;
     if (st.type === 'move') { this.say('Move your hand!'); return; }
     var prev = this.steps[this.idx - 1] && this.steps[this.idx - 1].type === 'note' ? this.steps[this.idx - 1] : null;
-    if (st.hand === 'B') this.say('Both hands together!');
+    if (st.anyNote) this.say('Any key you like works here!');
+    else if (this.world === 3 && this.idx === 0 && this.lv.hint) this.say(this.lv.hint);
+    else if (st.hand === 'B') this.say('Both hands together!');
+    else if (this.world === 3) this.say(this.idx === 0 ? 'Let’s play!' : pick(['Nice and slow!', 'Follow the glow!', 'You can do it!', 'Look at the glowing key!']));
     else if (!prev || prev.hand !== st.hand || prev.pos !== st.pos) this.say(handWord(st.hand, st.pos));
     else this.say(this.idx === 0 ? 'Let’s play!' : pick(['Nice and slow!', 'Follow the glow!', 'You can do it!', 'Look at the glowing key!']));
   },
@@ -2786,10 +3162,9 @@ var Play = {
     this.acc = []; this.hinted = false;
     this.staff.setCur(this.idx, first);
     if (st.type === 'move') { this.kb.setTarget([]); this.kb.setPos([]); Mic.setTargets(null); $('#pBoth').classList.remove('show'); this.say('Move your hand!'); return; }
-    var hands = st.hand === 'B' ? ['L', 'R'] : [st.hand];
-    this.kb.setPos(posList(st.pos, hands)); this.kb.setTarget(st.notes);
-    Mic.setTargets(st.notes);
-    $('#pBoth').classList.toggle('show', st.hand === 'B');
+    this.kb.setPos(this.hintList(st)); this.kb.setTarget(st.notes);
+    Mic.setTargets(this.micFor(st));
+    $('#pBoth').classList.toggle('show', st.hand === 'B' && !st.anyNote);
     this.sayPrompt();
   },
   /* ---- input ---- */
@@ -2804,6 +3179,12 @@ var Play = {
     }
     if (st.type !== 'note') return;
     var t = st.notes, self = this;
+    if (st.anyNote) { this.correct(); return; }
+    if (t.length >= 3) { // big chords: the key note (top right-hand note) is enough
+      var kn = repKey(t, st.hands);
+      if (midis.some(function (m) { return matchNote(m, kn); })) this.correct(); else this.wrongNote(midis[0]);
+      return;
+    }
     if (t.length === 1) {
       if (midis.some(function (m) { return matchNote(m, t[0]); })) this.correct(); else this.wrongNote(midis[0]);
       return;
@@ -2816,6 +3197,12 @@ var Play = {
     else if (found.some(Boolean)) this.hint();
     else this.wrongNote(midis[0]);
   },
+  /* a bare sound onset: counts for "any note" steps */
+  attack: function (ev) {
+    if (this.mode === 'time') { if (this.active) Rhythm.attack(ev); return; }
+    if (!this.active || this.listening || this.finished || this.moveOpen) return;
+    var st = this.cur(); if (st && st.type === 'note' && st.anyNote && performance.now() - (this.lastCorrect || 0) > 400) this.correct();
+  },
   dyad: function (ev) {
     if (this.mode === 'time') { if (this.active) Rhythm.dyad(ev); return; }
     if (!this.active || this.listening || this.finished || this.moveOpen) return;
@@ -2825,6 +3212,7 @@ var Play = {
   },
   hint: function () { this.hinted = true; this.say('Both hands together!', 2600); mood($('#pBoth'), 'bump', 600); },
   correct: function () {
+    this.lastCorrect = performance.now();
     var i = this.idx, st = this.steps[i], self = this;
     this.staff.markDone(i, i % 2 ? 'fish' : 'spark');
     var w = catWrap($('#pCatBox')); mood(w, 'jump', 800); mood(w, 'happy', 1300);
@@ -2878,7 +3266,7 @@ var Play = {
       self.timers.push(setTimeout(function () {
         self.staff.setCur(i);
         if (st.type === 'move') { self.say('Move your hand!'); self.kb.setTarget([]); return; }
-        var h = st.hand === 'B' ? ['L', 'R'] : [st.hand]; self.kb.setPos(posList(st.pos, h)); self.kb.setTarget(st.notes);
+        self.kb.setPos(self.hintList(st)); self.kb.setTarget(st.notes);
         st.notes.forEach(function (m) { Snd.piano(m, Math.max(0.5, st.dur * beat / 1000 * 0.95), 0.7); });
         mood(catWrap($('#pCatBox')), 'jump', 600);
       }, at));
@@ -2898,10 +3286,12 @@ var Play = {
   /* ---- finish ---- */
   finish: function () {
     if (this.finished) return; this.finished = true;
-    if (this.world === 2) {
-      var lv2 = this.lv, tp = lv2.tap;
-      Celeb.show({ title: pick(['Great notes, Jasmine!', 'Meow-velous!', 'You know the notes!']), festive: lv2.festive, line: 'Now try it in time. Count with Caty!',
-        buttons: [{ label: 'Play in time', cls: 'mint', fn: function () { Play.open(lv2.id, { world: 2, mode: 'time' }); } }, { label: 'Learn again', cls: 'pink', fn: function () { Play.restart(); } }, { label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } }] });
+    if (this.world >= 2) {
+      var lv2 = this.lv, tp = lv2.tap, wd2 = this.world, nx2 = this.world === 3 ? LEVELS3[lv2.id] : null;
+      var b2 = [{ label: 'Play in time', cls: 'mint', fn: function () { Play.open(lv2.id, { world: wd2, mode: 'time' }); } }, { label: 'Learn again', cls: 'pink', fn: function () { Play.restart(); } }];
+      if (nx2) b2.push({ label: 'Next song', cls: 'sky', fn: function () { MapScr.pick(nx2); } });
+      b2.push({ label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } });
+      Celeb.show({ title: pick(['Great notes, Jasmine!', 'Meow-velous!', 'You know the notes!']), festive: lv2.festive, line: 'Now try it in time. Count with Caty!', buttons: b2 });
       var w2 = catWrap($('#pCatBox')); mood(w2, 'dance', 0); mood(w2, 'happy', 0); return;
     }
     var s = stars(this.wrong), id = this.lv.id, first = !levelStars(id), self = this;
@@ -3040,6 +3430,7 @@ App.notes = function (midis, src, tms, clarity) {
   else if (App.screen === 'choir') Choir.notes(midis, src);
 };
 App.dyad = function (ev) { if (App.screen === 'play') Play.dyad(ev); };
+App.attack = function (ev) { if (App.screen === 'play') Play.attack(ev); };
 App.tap = function (m) {
   Snd.piano(m, 0.35, 0.65); Mic.ignore(300);
   App.notes([m], 'tap');

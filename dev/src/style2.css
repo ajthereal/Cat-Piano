@@ -143,7 +143,7 @@
   #s-play.rhy{grid-template-rows:auto auto minmax(0,1.25fr) minmax(0,.7fr) minmax(0,1.05fr)}
   .bn{width:72px;height:60px;font-size:40px}
   .metro{width:64px;height:54px}
-  .wtab{min-width:120px;padding:6px 12px}.wtab b{font-size:18px}
+  .wtab{min-width:96px;padding:6px 10px}.wtab b{font-size:17px}.wtab small{font-size:12px}
   .spdchip span{display:none}
 }
 @media (max-height:760px) and (orientation:landscape){
@@ -153,3 +153,29 @@
 
 .collgrid{grid-auto-rows:minmax(212px,max-content)}
 .stk{min-height:212px}
+
+/* ---- World 3: Repertoire (My Book) ---- */
+.flag{fill:none;stroke:var(--c);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.done .flag{stroke:#e3a100}
+.rn.miss .flag{stroke:#c9c5cc}.rn.j-early .flag,.rn.j-late .flag{stroke:#e5a66b}
+.octl{font:900 15px ui-rounded,system-ui,sans-serif;fill:var(--c);font-style:italic;pointer-events:none}
+.anytxt{font:900 12px ui-rounded,system-ui,sans-serif;fill:#8a6bd6;text-anchor:middle}
+.wtab[data-w="3"].sel{background:#c9f0dd}
+.mapbox.rep{background:#fff3df;overflow:hidden}
+.replist{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;align-content:start;background:repeating-linear-gradient(0deg,transparent 0 39px,rgba(107,74,74,.07) 39px 41px)}
+.repcard{position:relative;display:flex;align-items:center;gap:16px;padding:14px 20px 14px 14px;min-height:150px;text-align:left;background:#fff;border:3px solid var(--line);border-radius:28px 34px 30px 36px;box-shadow:0 6px 0 var(--shadow);cursor:pointer;font:inherit;color:inherit}
+.repcard:nth-child(even){border-radius:34px 28px 36px 30px}
+.repcard:active{transform:translateY(4px);box-shadow:0 2px 0 var(--shadow)}
+.repcard.next{box-shadow:0 6px 0 var(--shadow),0 0 0 6px #ffd36b}
+.repcard .rcat{flex:none;width:104px;height:130px}
+.repcard .rcat .catwrap{width:100%;height:100%}
+.repcard .rtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.repcard .rtt{font-size:26px;font-weight:900;line-height:1.08}
+.repcard .rsub{font-size:17px;font-weight:700;opacity:.75;line-height:1.15}
+.repcard .rpage{align-self:flex-start;margin-top:4px;font-size:15px;font-weight:900;color:#fff;background:#3dae7c;border-radius:14px;padding:2px 12px;letter-spacing:.02em}
+.repcard .rstars{display:flex;gap:3px;margin-top:6px}
+.repcard .rstars .ico{width:34px;height:34px}
+.repcard .rnum{position:absolute;top:-14px;left:-10px;width:40px;height:40px;border-radius:50%;background:var(--pink);color:#fff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;box-shadow:0 3px 0 var(--shadow)}
+.repnote{grid-column:1/-1;text-align:center;font-weight:800;font-size:16px;opacity:.6;padding-top:2px}
+@media (orientation:portrait){.replist{grid-template-columns:minmax(0,1fr);gap:20px}}
+.pkhint{font-size:18px;font-weight:700;background:#fff3df;border:2.5px dashed #e6c9a0;border-radius:18px;padding:8px 16px;margin:2px 0 4px;text-align:left;width:100%}

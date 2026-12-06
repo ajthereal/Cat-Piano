@@ -20,7 +20,8 @@ var Snd = {
     var self = this;
     return this.safe(function (c) {
       dur = dur || 0.9; vel = vel === undefined ? 0.7 : vel;
-      var t = c.currentTime + (when || 0), f = Det.midiToFreq(midi);
+      midi = Math.max(12, Math.min(108, +midi || 60)); dur = Math.max(0.1, Math.min(8, dur)); vel = Math.max(0.05, Math.min(1, vel)); // any piano note, C1 to E7 and beyond, never an error
+      var t = c.currentTime + (when || 0), f = Det.midiToFreq(midi), lowBoost = f < 90 ? 2.2 : (f < 140 ? 1.5 : 1);
       var out = c.createGain(); var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 9 + 800);
       out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vel * 0.5, t + 0.006);
       out.gain.exponentialRampToValueAtTime(vel * 0.16, t + 0.18); out.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.25);
@@ -28,7 +29,7 @@ var Snd = {
       [[1, 1, 'triangle'], [2, 0.42, 'sine'], [3, 0.2, 'sine'], [4, 0.09, 'sine'], [6, 0.04, 'sine']].forEach(function (p) {
         if (f * p[0] > 9000) return;
         var o = c.createOscillator(); o.type = p[2]; o.frequency.value = f * p[0] * (1 + p[0] * 0.0002);
-        var g = c.createGain(); g.gain.value = p[1]; o.connect(g); g.connect(out);
+        var g = c.createGain(); g.gain.value = p[1] * (p[0] > 1 ? lowBoost : 1); o.connect(g); g.connect(out);
         o.start(t); o.stop(t + dur + 0.3);
       });
       self.lastEnd = Math.max(self.lastEnd, performance.now() + (when || 0) * 1000 + (dur + 0.25) * 1000);

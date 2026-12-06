@@ -40,10 +40,10 @@ var MapScr = {
   raf: 0, walkers: [],
   badge: ['R', 'R', 'L', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R+L', 'R', 'R', 'L', 'R+L'],
   build: function () {
-    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="wtabs" id="wTabs"><button class="wtab" data-w="1"><b>World 1</b><small>Cat Town</small></button><button class="wtab" data-w="2"><b>World 2</b><small>Rhythm Road</small></button></div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
+    $('#s-map').innerHTML = '<div class="bar">' + earBtn('sm pink', ICON.back, 'data-act="home" aria-label="Back"') + '<div class="wtabs" id="wTabs"><button class="wtab" data-w="1"><b>World 1</b><small>Cat Town</small></button><button class="wtab" data-w="2"><b>World 2</b><small>Rhythm Road</small></button><button class="wtab" data-w="3"><b>Repertoire</b><small>My Book</small></button></div><div class="sp">' + MICCHIP + '<button class="btn white round" data-act="settings" aria-label="Dad settings">' + ICON.gear + '</button></div></div><div class="mapbox" id="mapbox"></div>';
     $$('.wtab', $('#wTabs')).forEach(function (b) { b.addEventListener('click', function () { var w = +b.getAttribute('data-w'); if (Store.d.world === w) return; Store.d.world = w; Store.save(); MapScr.render(); }); });
   },
-  pick: function (lv) { Store.d.world = 2; Store.save(); this.open(); LevelPick.open(lv); },
+  pick: function (lv) { Store.d.world = lv.world === 3 ? 3 : 2; Store.save(); this.open(); LevelPick.open(lv); },
   layout: function () {
     var port = window.innerHeight > window.innerWidth, pts = [], i;
     var W = port ? 760 : 1100, H = port ? 1100 : 650;
@@ -89,7 +89,24 @@ var MapScr = {
     s += '<text text-anchor="middle" y="' + (l2 ? 90 : 96) + '" style="font-size:18.5px">' + l1 + '</text>' + (l2 ? '<text text-anchor="middle" y="110" style="font-size:18.5px">' + l2 + '</text>' : '');
     return s + '</g>';
   },
-  render: function () { var w = Store.d.world === 2 ? 2 : 1; $$('.wtab', $('#wTabs')).forEach(function (b) { b.classList.toggle('sel', +b.getAttribute('data-w') === w); }); if (w === 2) this.render2(); else this.render1(); },
+  render: function () {
+    var w = Store.d.world === 3 ? 3 : (Store.d.world === 2 ? 2 : 1); $$('.wtab', $('#wTabs')).forEach(function (b) { b.classList.toggle('sel', +b.getAttribute('data-w') === w); });
+    var mb = $('#mapbox'); if (mb) mb.classList.toggle('rep', w === 3);
+    if (w === 3) this.render3(); else if (w === 2) this.render2(); else this.render1();
+  },
+  /* World 3: a plain, pretty list of song cards (no map) */
+  render3: function () {
+    var box = $('#mapbox'); if (!box) return; cancelAnimationFrame(this.raf); this.walkers = [];
+    var done = Store.d.stars3 || {}, nextId = 0, h = '', q;
+    for (q = 0; q < LEVELS3.length; q++) if (!done[LEVELS3[q].id]) { nextId = LEVELS3[q].id; break; }
+    LEVELS3.forEach(function (lv) {
+      var st = done[lv.id] || 0, cid = CAT_BY[lv.cat] ? lv.cat : 'caty';
+      h += '<button class="repcard' + (lv.id === nextId ? ' next' : '') + '" data-lv="' + lv.id + '"><div class="rnum">' + lv.id + '</div><div class="rcat">' + catEl(cid, { anim: true }) + '</div><div class="rtxt"><div class="rtt">' + lv.title + '</div><div class="rsub">' + lv.sub + '</div><div class="rpage">' + lv.page + '</div><div class="rstars">' + starsHTML(st, 'ico') + '</div></div></button>';
+    });
+    if (!LEVELS3.length) h = '<div class="repnote">No songs are loaded yet.</div>';
+    box.innerHTML = '<div class="replist">' + h + '</div>';
+    $$('.repcard', box).forEach(function (n) { n.addEventListener('click', function () { LevelPick.open(LEVELS3[+n.getAttribute('data-lv') - 1]); }); });
+  },
   render1: function () {
     var box = $('#mapbox'); if (!box) return;
     var L = this.layout(), d = this.pathD(L.path), self = this, s = '';

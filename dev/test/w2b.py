@@ -1,6 +1,6 @@
 import json, time
 from playwright.sync_api import sync_playwright
-URL='file:///home/claude/caty-piano/index.html'
+URL='file:///home/claude/cat-piano/index.html'
 errs=[]; res=[]
 def ok(n,c,i=''): res.append(('PASS' if c else 'FAIL')+' '+n+' '+str(i)); print(res[-1],flush=True)
 with sync_playwright() as p:

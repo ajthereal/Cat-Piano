@@ -7,7 +7,7 @@ function pawG(fill, stroke, sc, dash) {
   return '<g transform="scale(' + sc + ')"><ellipse cy="5" rx="9.5" ry="8" ' + a + '/><circle cx="-11.5" cy="-3.5" r="4.2" ' + a + '/><circle cx="-4" cy="-11" r="4.2" ' + a + '/><circle cx="4" cy="-11" r="4.2" ' + a + '/><circle cx="11.5" cy="-3.5" r="4.2" ' + a + '/></g>';
 }
 function napCatSVG(dur) {
-  var w = dur >= 2 ? 1.18 : 1;
+  var w = dur >= 2 ? 1.18 : (dur < 1 ? 0.6 : 1);
   return '<g class="napcat" transform="scale(' + w + ')"><ellipse cx="0" cy="9" rx="24" ry="12" fill="#c9a37a"/><ellipse cx="-14" cy="3" rx="12" ry="10" fill="#c9a37a"/><path d="M-24 -3 l2 -10 l8 7z M-6 -3 l-1 -10 l-8 7z" fill="#c9a37a"/><path d="M-20 3 q3 3.2 6.4 0 M-12 3 q3 3.2 6.4 0" stroke="#5b3b3b" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="-14" cy="8" rx="2.6" ry="1.8" fill="#e58aa0"/><path d="M8 4 q10 -3 14 4" stroke="#b08a60" stroke-width="5" fill="none" stroke-linecap="round"/><text class="zz z1" x="8" y="-8">z</text><text class="zz z2" x="19" y="-18">Z</text></g>';
 }
 function fixedTap(vbW) {
@@ -84,14 +84,24 @@ RStaff.prototype.load = function (all, ts, total, tap) {
     var g = '<g class="nt rn" data-i="' + i + '" transform="translate(' + x + ' 0)">';
     if (tap) g += '<g transform="translate(0 42)"><g class="np R">' + noteMarkup(71, 'R', { dur: e.dur, nochip: true }) + '</g></g>';
     else {
-      if (e.notes.length === 2) g += '<line class="tie" x1="0" x2="0" y1="' + (yFor(dia(e.notes[1]), 'R') + 12) + '" y2="' + (yFor(dia(e.notes[0]), 'L') - 12) + '"/>';
-      e.notes.forEach(function (m, j) { g += '<g class="np ' + e.hands[j] + '">' + noteMarkup(m, e.hands[j], { dur: e.dur, nochip: true }) + '</g>'; });
+      g += chordMarkup(evSpecs(e), { dur: e.dur, nochip: true, skipOctl: octSkip(all[i - 1], e) });
     }
     g += '</g>';
     // lane under the notes: finger chips that turn into paw stamps
     g += '<g class="lane" data-i="' + i + '" transform="translate(' + x + ' ' + RS.LANE + ')">';
     if (tap) g += '<g class="chips"><circle class="tapdot" r="11"/></g>';
-    else { g += '<g class="chips">'; e.notes.forEach(function (m, j) { var dx = e.notes.length === 2 ? (e.hands[j] === 'L' ? -15 : 15) : 0; g += '<g class="fnum ' + e.hands[j] + '" transform="translate(' + dx + ' 0)"><circle r="12"/><text y="5.5" text-anchor="middle">' + e.fingers[j] + '</text></g>'; }); g += '</g>'; }
+    else {
+      var nn = e.notes.length, small = nn >= 3 || (nn === 2 && e.dur < 1), cr = nn >= 3 ? 9.5 : (small ? 10 : 12);
+      g += '<g class="chips">';
+      e.notes.forEach(function (m, j) {
+        var dx = 0, dy = 0;
+        if (nn === 2) dx = (e.dur < 1 ? 11 : 15) * (e.hands[j] === 'L' ? -1 : 1);
+        else if (nn >= 3) { dx = (j % 2 ? 10 : -10); dy = j < 2 ? -11 : 11; if (nn === 3 && j === 2) dx = 0; }
+        g += '<g class="fnum ' + e.hands[j] + '" transform="translate(' + dx + ' ' + dy + ')"><circle r="' + cr + '"/><text y="' + (small ? 4.5 : 5.5) + '" text-anchor="middle"' + (small ? ' style="font-size:13px"' : '') + '>' + e.fingers[j] + '</text></g>';
+      });
+      g += '</g>';
+      if (e.anyNote) g += '<text class="anytxt" y="32">' + (e.dur < 1 ? 'any' : 'any key!') + '</text>';
+    }
     g += '<g class="stampslot"></g></g>';
     if (e.dur >= 2) {
       var W = e.dur * U - 12, label = ''; for (var q = 1; q <= e.dur; q++) label += (q > 1 ? '-' : '') + q;
@@ -141,7 +151,7 @@ RStaff.prototype.setNames = function (b) { this.svg.classList.toggle('names', b)
 var Rhythm = {
   state: 'idle', lv: null, ts: 4, bpm: 50, beatMs: 1200, startMs: 0, pausedBeat: 0, cEnd: 0, mvPassed: 0, lastBeat: -999, lastCount: -1, raf: 0, timers: [],
   all: [], evs: [], moves: [], counts: { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }, ticks: [], acc: [], lastOnsetMs: 0, demo: false, curI: null, finished: false, wrong: 0,
-  speedOf: function (id) { var sid = (Store.d.speed || {})[id] || 'sleepy'; return SPEEDS.filter(function (s) { return s.id === sid; })[0] || SPEEDS[0]; },
+  speedOf: function (id) { var sid = (Store.d.speed || {})[id] || 'sleepy'; /* id is lvKey(lv): 5 / 'r5' */ return SPEEDS.filter(function (s) { return s.id === sid; })[0] || SPEEDS[0]; },
   setSpeed: function (id, sid) { Store.d.speed = Store.d.speed || {}; Store.d.speed[id] = sid; Store.save(); },
   isOn: function () { return Play.active && Play.mode === 'time'; },
   clock: function () {
@@ -157,10 +167,11 @@ var Rhythm = {
   /* ---- start a run ---- */
   begin: function (lv, o) {
     o = o || {}; this.stopAll();
-    var self = this, sp = this.speedOf(lv.id);
+    var self = this, sp = this.speedOf(lvKey(lv));
     this.lv = lv; this.ts = lv.song.ts; this.tap = lv.tap; this.sp = sp; this.bpm = sp.bpm; this.beatMs = 60000 / sp.bpm; this.demo = !!o.demo;
     this.all = lv.parsed.events.map(function (e) { var c = {}; for (var k in e) c[k] = e[k]; return c; });
     this.evs = []; this.all.forEach(function (e, i) { e.i = i; if (e.type === 'note') { e.res = null; self.evs.push(e); } });
+    this.setupEvents();
     this.moves = this.all.filter(function (e) { return e.type === 'move'; });
     this.total = lv.parsed.totalBeats; this.counts = { perfect: 0, good: 0, early: 0, late: 0, missed: 0 }; this.wrong = 0; this.finished = false;
     this.mvPassed = 0; this.cEnd = 0; this.lastBeat = -999; this.lastCount = -1; this.curI = null; this.acc = []; this.lastOnsetMs = 0; this.missPtr = 0; this.napSeen = {};
@@ -170,11 +181,24 @@ var Rhythm = {
     $('#pCount').classList.remove('show');
     var spc = $('#spdChip'); if (spc) spc.innerHTML = catEl(sp.cat, { view: 'head' }) + '<span>' + sp.name + ' · ' + sp.bpm + '</span>';
     if (this.demo) Play.say('Listen to me count and play!');
+    else if (lv.hint) Play.say(lv.hint);
     else Play.say(this.tap ? 'Tap the drum on every beat!' : 'Get ready to count!');
     this.state = 'ready';
     this.timers.push(setTimeout(function () { self.countIn(0); }, this.demo ? 700 : 1300));
     this.loop();
   },
+  /* how each note is judged: 'pair' = two notes together (chroma check), 'any' = any onset counts, 'single' = one key note (3-4 note chords use their top right-hand note); win = how far (in beats) from the written beat a press still counts, smaller for quick eighths so one press can never count for two notes */
+  setupEvents: function () {
+    var evs = this.evs;
+    evs.forEach(function (e, k) {
+      e.mode = e.tap ? 'tap' : (e.anyNote ? 'any' : (e.notes.length === 2 ? 'pair' : 'single'));
+      e.key = e.mode === 'single' ? (e.notes.length === 1 ? e.notes[0] : repKey(e.notes, e.hands)) : null;
+      var gap = 99; if (k > 0) gap = Math.min(gap, e.beat - evs[k - 1].beat); if (k < evs.length - 1) gap = Math.min(gap, evs[k + 1].beat - e.beat);
+      e.win = gap >= 1 ? MAXWIN : Math.max(0.2, Math.min(MAXWIN, gap * 0.5));
+    });
+  },
+  /* when a note counts as missed: the window after the beat, plus (for quick eighths only) the time the ear needs to hear it, so a note played on time is never stamped "missed" before the microphone reports it */
+  missAt: function (e) { return e.beat + e.win + (e.win < MAXWIN ? ((Store.d.lat === undefined ? 90 : Store.d.lat) + 140) / this.beatMs : 0); },
   restart: function () { if (!this.lv) return; this.begin(this.lv, { demo: false }); },
   setPos: function () {
     var h = this.pos ? ['L', 'R'] : []; Play.kb.setPos(this.pos ? posList(this.pos, h) : []);
@@ -185,7 +209,7 @@ var Rhythm = {
     for (var i = 1; i <= this.ts; i++) h += '<div class="bn' + (i === 1 ? ' one' : '') + '" data-n="' + i + '">' + i + '</div>';
     $('#pBeat').innerHTML = h + '</div><button class="spdchip" id="spdChip" aria-label="Change speed"></button>';
     var self = this; $('#spdChip').addEventListener('click', function () {
-      var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(self.lv.id, nx.id); self.begin(self.lv, {});
+      var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(lvKey(self.lv), nx.id); self.begin(self.lv, {});
       Play.say(nx.name + ' speed: ' + nx.bpm + ' beats a minute');
     });
   },
@@ -231,11 +255,11 @@ var Rhythm = {
       return;
     }
     // ---- misses ----
-    this.evs.forEach(function (e) { if (!e.res && t > e.beat + MAXWIN) self.setResult(e, 'missed', 0); });
+    this.evs.forEach(function (e) { if (!e.res && t > self.missAt(e)) self.setResult(e, 'missed', 0); });
     // ---- together notes: tell the listener which two notes to look for ----
-    var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= e.beat + MAXWIN && e.notes.length === 2 && t >= e.beat - 1.1) up = e; });
-    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= e.beat + MAXWIN && t >= e.beat - 1.1) nx1 = e; });
-    Mic.setTargets(up ? up.notes : (nx1 ? nx1.notes : null));
+    var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= self.missAt(e) && e.mode === 'pair' && t >= e.beat - 1.1) up = e; });
+    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= self.missAt(e) && t >= e.beat - 1.1) nx1 = e; });
+    Mic.setTargets(up ? up.notes : (nx1 && nx1.key !== null && nx1.mode === 'single' ? [nx1.key] : (nx1 && nx1.mode === 'tap' ? nx1.notes : null)));
     this.updateCur(t); this.updateHolds(t);
     // ---- move break ----
     var mv = this.moves[this.mvPassed];
@@ -244,7 +268,7 @@ var Rhythm = {
     if (t >= this.total + 0.5) this.finish();
   },
   updateCur: function (t) {
-    var nx = null; this.evs.forEach(function (e) { if (!nx && !e.res && (e.beat > t - MAXWIN) && !e.played) nx = e; });
+    var nx = null; this.evs.forEach(function (e) { if (!nx && !e.res && (e.beat > t - e.win) && !e.played) nx = e; });
     if (this.demo) { var ps = null; this.evs.forEach(function (e) { if (e.played && t < e.beat + Math.min(e.dur, 1)) ps = e; }); nx = ps; }
     var i = nx ? nx.i : null;
     if (i !== this.curI) { this.curI = i; this.rs.setCur(i); if (nx && !this.tap) Play.kb.setTarget(nx.notes); else Play.kb.setTarget([]); }
@@ -263,8 +287,8 @@ var Rhythm = {
     if (bi === 0 && !this.demo) Play.say(this.tap ? 'Go! Tap on each number!' : 'Go! Keep counting!', 1400);
     var e = this.eventAt(bi + 0.01); if (!e || this.demo) return;
     var sp = this.lv.song.patterns;
-    if (e.type === 'rest') { Play.say('Cat nap! Count ' + (e.bib + (bi - e.beat) + 1)); this.rs.bounceRest(e.i); var w = catWrap($('#pCatBox')); mood(w, 'sleepy', this.beatMs * 0.9); }
-    else if (e.dur > 1 && bi > e.beat) Play.say(e.res && e.res.k !== 'missed' ? 'Hold it… ' + (bi - e.beat + 1) + '!' : 'Keep counting… ' + (bi - e.beat + 1));
+    if (e.type === 'rest') { Play.say('Cat nap! Count ' + (Math.floor(e.bib + (bi - e.beat) + 1e-9) + 1)); this.rs.bounceRest(e.i); var w = catWrap($('#pCatBox')); mood(w, 'sleepy', this.beatMs * 0.9); }
+    else if (e.dur >= 2 && bi >= e.beat + 1 - 1e-9) { var cnt = Math.floor(bi - e.beat + 1e-9) + 1; Play.say(e.res && e.res.k !== 'missed' ? 'Hold it… ' + cnt + '!' : 'Keep counting… ' + cnt); }
     else if (sp && e.bib === 0 && sp.indexOf(e.bar) >= 0 && bi === e.beat) Play.say('Pattern ' + (sp.indexOf(e.bar) + 1) + '!', 1500);
   },
   showCount: function (n) {
@@ -311,22 +335,23 @@ var Rhythm = {
     if (src !== 'mic') {
       midis.forEach(function (m) { self.acc.push({ m: m, t: now, ob: ob, used: false }); });
       this.acc = this.acc.filter(function (a) { return now - a.t < 1800; });
-      var tg = this.evs.filter(function (e) { return !e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN; });
+      var tg = this.evs.filter(function (e) { return !e.res && e.mode === 'pair' && Math.abs(ob - e.beat) <= e.win; });
       for (var j = 0; j < tg.length; j++) {
         var e2 = tg[j], hits = e2.notes.map(function (n) { return self.acc.filter(function (a) { return !a.used && Math.abs(a.ob - e2.beat) <= MAXWIN && matchNote(a.m, n); })[0]; });
         if (hits.every(Boolean)) { var obs = Math.min(hits[0].ob, hits[1].ob); this.acc = []; this.setResult(e2, this.kind(obs - e2.beat), obs - e2.beat, true); return; }
       }
     }
     this.evs.forEach(function (e) {
-      if (e.res || e.notes.length === 2 || Math.abs(ob - e.beat) > MAXWIN) return;
-      if (e.tap || midis.some(function (m) { return matchNote(m, e.notes[0]); })) cands.push(e);
+      if (e.res || e.mode === 'pair' || Math.abs(ob - e.beat) > e.win) return;
+      if (e.mode === 'any') { if (now - self.lastOnsetMs > 150) cands.push(e); return; } /* any note counts (but one sound = one note) */
+      if (e.tap || midis.some(function (m) { return matchNote(m, e.key); })) cands.push(e);
     });
     var best = null;
     cands.forEach(function (c) { var d = Math.abs(ob - c.beat); if (!best || d < best.d - 0.06) best = { c: c, d: d }; });
     if (best) { this.acc.forEach(function (a) { if (a.t === now) a.used = true; }); this.setResult(best.c, this.kind(ob - best.c.beat), ob - best.c.beat, true); return; }
     // wrong note: show it kindly, never stop the music
-    var near = null; this.evs.forEach(function (e) { if (!e.res && Math.abs(ob - e.beat) <= MAXWIN && (!near || Math.abs(ob - e.beat) < Math.abs(ob - near.beat))) near = e; });
-    if (near && near.notes.length !== 2) {
+    var near = null; this.evs.forEach(function (e) { if (!e.res && Math.abs(ob - e.beat) <= e.win && (!near || Math.abs(ob - e.beat) < Math.abs(ob - near.beat))) near = e; });
+    if (near && near.mode === 'single') {
       this.wrong++; this.rs.ghost(near.i, midis[0]); mood(catWrap($('#pCatBox')), 'tilt', 1200);
       Play.say(pick(['Almost! Look at the glowing key.', 'Oops, that was a different note. Keep going!', 'Hmm, try the glowing key!']), 1500);
     }
@@ -335,8 +360,16 @@ var Rhythm = {
     if (this.state !== 'play' || this.demo || !ev.found.every(Boolean)) return;
     var now = ev.t - ev.age, ob = (now - (Store.d.lat === undefined ? 90 : Store.d.lat) - this.startMs) / this.beatMs;
     if (now <= this.lastOnsetMs + 60) return;
-    var best = null; this.evs.forEach(function (e) { if (!e.res && e.notes.length === 2 && Math.abs(ob - e.beat) <= MAXWIN && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
+    var best = null; this.evs.forEach(function (e) { if (!e.res && e.mode === 'pair' && Math.abs(ob - e.beat) <= e.win && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
     if (best) { this.lastOnsetMs = now; this.setResult(best, this.kind(ob - best.beat), ob - best.beat, true); }
+  },
+  /* a bare sound onset (the mic heard a hit but no clear pitch): counts for "any note" events only */
+  attack: function (ev) {
+    if (this.demo || this.finished || this.state !== 'play') return;
+    var now = ev.t, ob = (now - (Store.d.lat === undefined ? 90 : Store.d.lat) - this.startMs) / this.beatMs, best = null;
+    if (now - this.lastOnsetMs <= 150) return;
+    this.evs.forEach(function (e) { if (!e.res && e.mode === 'any' && Math.abs(ob - e.beat) <= e.win && (!best || Math.abs(ob - e.beat) < Math.abs(ob - best.beat))) best = e; });
+    if (best) this.setResult(best, this.kind(ob - best.beat), ob - best.beat, true);
   },
   kind: function (d) { var a = Math.abs(d); return a <= PERFECT ? 'perfect' : (a <= GOOD ? 'good' : (d < 0 ? 'early' : 'late')); },
   setResult: function (e, kind, d, played) {
@@ -358,9 +391,9 @@ var Rhythm = {
     if (this.finished) return; this.pausedBeat = Math.max(this.clock(), this.total); this.finished = true; this.state = 'done'; Mic.setTargets(null);
     cancelAnimationFrame(this.raf);
     var s = this.stats(), lv = this.lv, self = this, c = this.counts;
-    var first = Store.d.cats.indexOf(lv.cat) < 0, unl = null;
-    Store.d.stars2 = Store.d.stars2 || {};
-    if (s.stars > (Store.d.stars2[lv.id] || 0)) Store.d.stars2[lv.id] = s.stars;
+    var w3 = lv.world === 3, sk = w3 ? 'stars3' : 'stars2', first = !w3 && Store.d.cats.indexOf(lv.cat) < 0, unl = null, wd = w3 ? 3 : 2;
+    Store.d[sk] = Store.d[sk] || {};
+    if (s.stars > (Store.d[sk][lv.id] || 0)) Store.d[sk][lv.id] = s.stars;
     if (first) { Store.d.cats.push(lv.cat); unl = CAT_BY[lv.cat]; }
     Store.save();
     var ic = function (col, txt) { return '<span class="rsi" style="color:' + col + '">' + ICON.paw + '</span>'; };
@@ -369,12 +402,12 @@ var Rhythm = {
       cell('perfect', ic('#ffc928'), c.perfect, 'Perfect') + cell('good', ic('#ff8fb0'), c.good, 'Good') +
       cell('early', '<span class="rsi tagi">early</span>', c.early, 'A bit early') + cell('late', '<span class="rsi tagi">late</span>', c.late, 'A bit late') +
       cell('missed', '<span class="rsi" style="color:#c9c2cc">' + ICON.paw + '</span>', c.missed, 'Missed') + '</div>';
-    var btns = [{ label: 'Play again', cls: 'pink', fn: function () { Play.open(lv.id, { world: 2, mode: 'time' }); } }];
+    var btns = [{ label: 'Play again', cls: 'pink', fn: function () { Play.open(lv.id, { world: wd, mode: 'time' }); } }];
     var sp = this.sp, si = SPEEDS.indexOf(sp);
-    if (s.pct < 60 && si > 0) btns.push({ label: 'Try Sleepy speed!', cls: 'sky', fn: function () { self.setSpeed(lv.id, 'sleepy'); Play.open(lv.id, { world: 2, mode: 'time' }); } });
-    else if (s.pct < 60) btns.push({ label: 'Learn the notes', cls: 'sky', fn: function () { Play.open(lv.id, { world: 2, mode: 'learn' }); } });
-    if (s.stars === 3 && si < SPEEDS.length - 1) { var nx = SPEEDS[si + 1]; btns.push({ label: 'Try ' + nx.name + ' speed!', cls: 'lav', fn: function () { self.setSpeed(lv.id, nx.id); Play.open(lv.id, { world: 2, mode: 'time' }); } }); }
-    var next = LEVELS2[lv.id]; if (next) btns.push({ label: 'Next song', cls: 'mint', fn: function () { MapScr.pick(next); } });
+    if (s.pct < 60 && si > 0) btns.push({ label: 'Try Sleepy speed!', cls: 'sky', fn: function () { self.setSpeed(lvKey(lv), 'sleepy'); Play.open(lv.id, { world: wd, mode: 'time' }); } });
+    else if (s.pct < 60) btns.push({ label: 'Learn the notes', cls: 'sky', fn: function () { Play.open(lv.id, { world: wd, mode: 'learn' }); } });
+    if (s.stars === 3 && si < SPEEDS.length - 1) { var nx = SPEEDS[si + 1]; btns.push({ label: 'Try ' + nx.name + ' speed!', cls: 'lav', fn: function () { self.setSpeed(lvKey(lv), nx.id); Play.open(lv.id, { world: wd, mode: 'time' }); } }); }
+    var next = (w3 ? LEVELS3 : LEVELS2)[lv.id]; if (next) btns.push({ label: 'Next song', cls: 'mint', fn: function () { MapScr.pick(next); } });
     btns.push({ label: 'Map', cls: 'butter', fn: function () { MapScr.open(); } });
     var line = s.stars === 3 ? 'Three stars! You counted like a star!' : (s.stars === 2 ? 'Two stars! Nice counting!' : 'Good try! Counting gets easier every time.');
     Celeb.show({ title: lv.boss ? 'What a concert, Jasmine!' : pick(['Great counting, Jasmine!', 'Meow-velous timing!', 'Purr-fect playing!']), stars: s.stars, cat: unl, festive: lv.festive, stage: lv.boss, buttons: btns, line: line, extra: extra });
@@ -385,21 +418,21 @@ var Rhythm = {
 /* ---------- "Play in time" level picker ---------- */
 var LevelPick = {
   open: function (lv) {
-    var ov = $('#ovPick'), sp = Rhythm.speedOf(lv.id), st = (Store.d.stars2 || {})[lv.id] || 0;
+    var ov = $('#ovPick'), sp = Rhythm.speedOf(lvKey(lv)), st = (Store.d[lv.world === 3 ? 'stars3' : 'stars2'] || {})[lv.id] || 0, wd = lv.world === 3 ? 3 : 2;
     var spd = SPEEDS.map(function (s) {
       return '<button class="spdbtn' + (s.id === sp.id ? ' sel' : '') + '" data-sp="' + s.id + '"><div class="spdcat">' + catEl(s.cat, { view: 'head', cls: s.id === 'sleepy' ? 'sleepy' : '' }) + '</div><b>' + s.name + '</b><small>' + s.bpm + ' beats</small></button>';
     }).join('');
-    ov.innerHTML = '<div class="ovcard pickcard"><div class="pkhead"><div class="pkcat">' + catEl(lv.cat, { anim: true }) + '</div><div><h2>' + lv.id + '. ' + lv.title + '</h2><p class="pksub">' + lv.sub + ' · ' + lv.song.ts + '/4 time</p><div class="starsrow small">' + starsHTML(st, 'ico') + '</div></div></div>' +
+    ov.innerHTML = '<div class="ovcard pickcard"><div class="pkhead"><div class="pkcat">' + catEl(lv.cat, { anim: true }) + '</div><div><h2>' + lv.id + '. ' + lv.title + '</h2><p class="pksub">' + lv.sub + (lv.page ? ' · ' + lv.page : '') + ' · ' + lv.song.ts + '/4 time</p><div class="starsrow small">' + starsHTML(st, 'ico') + '</div></div></div>' + (lv.hint ? '<div class="pkhint">' + lv.hint + '</div>' : '') +
       '<div class="pklab">How fast?</div><div class="spdrow" id="spdRow">' + spd + '</div>' +
       '<div class="btns pkbtns"><button class="btn sky big" data-pk="learn">' + (lv.tap ? ICON.play + 'Listen first' : ICON.note + 'Learn the notes') + '</button><button class="btn mint big" data-pk="time">' + ICON.paw + 'Play in time</button></div>' +
       '<button class="btn white pkclose" data-pk="close">Back to map</button></div>';
     ov.classList.add('show');
-    $$('.spdbtn', ov).forEach(function (b) { b.addEventListener('click', function () { Rhythm.setSpeed(lv.id, b.getAttribute('data-sp')); $$('.spdbtn', ov).forEach(function (x) { x.classList.toggle('sel', x === b); }); }); });
+    $$('.spdbtn', ov).forEach(function (b) { b.addEventListener('click', function () { Rhythm.setSpeed(lvKey(lv), b.getAttribute('data-sp')); $$('.spdbtn', ov).forEach(function (x) { x.classList.toggle('sel', x === b); }); }); });
     $$('[data-pk]', ov).forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-pk'); LevelPick.close();
-        if (k === 'time') Play.open(lv.id, { world: 2, mode: 'time' });
-        else if (k === 'learn') { if (lv.tap) Play.open(lv.id, { world: 2, mode: 'time', demo: true }); else Play.open(lv.id, { world: 2, mode: 'learn' }); }
+        if (k === 'time') Play.open(lv.id, { world: wd, mode: 'time' });
+        else if (k === 'learn') { if (lv.tap) Play.open(lv.id, { world: 2, mode: 'time', demo: true }); else Play.open(lv.id, { world: wd, mode: 'learn' }); }
       });
     });
   },

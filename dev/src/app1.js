@@ -17,14 +17,14 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, stars3: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
   save: function () {
     try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { if (this.ok) { this.ok = false; App.toast('Progress cannot be saved in this browser, but you can keep playing!'); } }
   },
-  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
+  reset: function () { this.d.stars = {}; this.d.stars2 = {}; this.d.stars3 = {}; this.d.speed = {}; this.d.cats = ['caty']; this.save(); }
 };
 function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
@@ -142,6 +142,7 @@ var Mic = {
       var ev = out.events[i];
       if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
       else if (ev.type === 'dyad') App.dyad(ev);
+      else if (ev.type === 'attack') App.attack(ev);
     }
   },
   paint: function (rms, live, now) {

@@ -1,7 +1,7 @@
 import sys, json, time
 from playwright.sync_api import sync_playwright
 TAG=sys.argv[1]; W,H=(1180,820) if TAG=='land' else (820,1180)
-URL='file:///home/claude/caty-piano/index.html'; SH='/home/claude/caty-piano/shots/'
+URL='file:///home/claude/cat-piano/index.html'; SH='/home/claude/shots/'
 errs=[]; results=[]
 def ok(n,c,info=''): results.append(('PASS' if c else 'FAIL')+' '+TAG+' '+n+' '+str(info)); print(results[-1], flush=True)
 AUTO="""window.__auto=function(mode,opts){opts=opts||{};var fed={},late=mode==='late'?0.5:0,evs0=Rhythm.evs;
