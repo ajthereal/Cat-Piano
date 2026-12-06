@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pg.evaluate("Play.open(2)"); pg.wait_for_timeout(500); pg.screenshot(path=SH+'%s_w1_play.png'%TAG)
         pg.evaluate("Play.open(3,{world:2,mode:'time',demo:true})"); pg.wait_for_timeout(4200); pg.screenshot(path=SH+'%s_w2_play_timed.png'%TAG)
         pg.evaluate("Rhythm.stopAll()")
-        for n in range(1,6):
+        for n in [int(x) for x in os.environ.get('SONGS','1,2,3,4,5').split(',')]:
             # --- wait ("learn") mode
             pg.evaluate("Play.open(%d,{world:3,mode:'learn'})"%n); pg.wait_for_timeout(600)
             pg.screenshot(path=SH+'%s_song%d_wait.png'%(TAG,n))
