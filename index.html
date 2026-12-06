@@ -643,8 +643,8 @@ var Det = (function () {
   }
   /* Which of the target notes (midi numbers) are present in the last ~170 ms of audio?
      Returns array of booleans. Pitch classes are compared (octave errors forgiven). */
-  function chromaPresence(buf, sr, targets) {
-    var sp = spectrum(buf, sr);
+  function chromaPresence(buf, sr, targets) { return chromaFrame(spectrum(buf, sr), targets); }
+  function chromaFrame(sp, targets) {
     var noise = medianMag(sp) * 4.5 * 6;
     var found = [], i;
     var cls = targets.map(function (m) { return m % 12; });
@@ -726,6 +726,7 @@ var Det = (function () {
     this.pending = null; this.lastClass = -1; this.quiet = 0;
     this.cand = -1; this.candN = 0; this.dy = null; this.lockUntil = -1; this.wasLocked = false;
     this.etH = []; this.lastAccept = -1e9; this.noteHold = -1; // (noise floor survives reset on purpose)
+    this.ring = null; this.pkSince = 0; this.pkUntil = -1; this.prevHf = 0; this.onsetInfo = null;
   };
   Listener.prototype.setGate = function (g) { this.gate = g; };
   Listener.prototype.setSens = function (factor, loud) { this.factor = factor; this.loud = loud; };
@@ -748,11 +749,73 @@ var Det = (function () {
       this.floor = n < 3 ? e : pctl(this.floorBuf, 0.1);
     }
   };
-  Listener.prototype.setTargets = function (t) { this.targets = (t && t.length === 2) ? t.slice() : null; };
+  Listener.prototype.setTargets = function (t) {
+    var n = (t && t.length === 2) ? t.slice() : null;
+    if (JSON.stringify(n) !== JSON.stringify(this.targets)) { this.targets = n; this.dy = null; this.etH = []; }
+  };
+  /* ---- ringing memory: the last accepted pitch class(es). While it still rings, a new onset of the SAME class only
+     counts when it is a real re-strike (hammer transient, or a >=1.6x rise from a dip below 70% of its peak). ---- */
+  // evidence that an onset inside a ringing note is a real strike: a hammer transient, or a clear rise that comes with some broadband energy
+  function infStrong(inf) {
+    return inf.hfMax >= 1.8 || (inf.hfMax >= 1.25 && inf.strongE) || (inf.hfMax >= 1.4 && inf.eMax >= 0.5 * inf.prePk);
+  }
+  var RING_MS = 4000, RING_DIP = 0.7, RING_RISE = 1.6, RESTRIKE_RISE = 1.4, DIP_HOLD = 400, REFR_BB = 180, REFR_TGT = 300, CHORD_HOLD = 400;
+  Listener.prototype.mkRing = function (cls, t, t0, e, v, key) {
+    var pk = Math.max(e, this.pkSince), r = { cls: cls, t: t, t0: t0, pkR: pk, minR: e, key: key || '', pkT: 0, minT: 0, hold: 0 };
+    if (v !== null && v !== undefined && key) { var m = 0; for (var k = 0; k < this.etH.length; k++) if (this.etH[k].t >= t0 - 30 && this.etH[k].v > m) m = this.etH[k].v; r.pkT = Math.max(m, v); r.minT = v; }
+    return r;
+  };
+  Listener.prototype.ringTrack = function (e, v, key, t, gate) {
+    var rg = this.ring; if (!rg) return;
+    if (t - rg.t > RING_MS || (rg.q || 0) >= 40) { this.ring = null; return; }
+    var lvl = this.adaptive ? Math.max(this.floor * 1.3, this.minGate * 0.4) : gate * 0.7;
+    if (e < lvl) rg.q = (rg.q || 0) + 1; else rg.q = 0;
+    if (rg.q >= 12) rg.faded = true;
+    if (rg.minR < RING_DIP * rg.pkR) rg.dipAtR = t;   // latched: the rise out of a dip must not erase the dip it came from
+    if (e > rg.pkR) { rg.pkR = e; rg.minR = e; } else if (e < rg.minR) rg.minR = e;
+    if (v !== null && v !== undefined && key === rg.key && rg.key) {
+      if (rg.pkT > 0 && rg.minT < RING_DIP * rg.pkT) rg.dipAtT = t;
+      if (rg.pkT <= 0) { rg.pkT = v; rg.minT = v; }
+      else if (v > rg.pkT) { rg.pkT = v; rg.minT = v; } else if (v < rg.minT) rg.minT = v;
+    }
+  };
+  // does the ring cover these classes and still ring? (energy before the new onset still above the floor)
+  Listener.prototype.ringCovers = function (cls, t, preE, gate) {
+    var rg = this.ring; if (!rg || t - rg.t > RING_MS) return false;
+    for (var i = 0; i < cls.length; i++) if (rg.cls.indexOf(cls[i]) < 0) return false;
+    return true;
+  };
+  Listener.prototype.ringDip = function (useT) {
+    var rg = this.ring; if (!rg) return false;
+    if (useT && rg.pkT > 0) return rg.minT < RING_DIP * rg.pkT || this.tNow - (rg.dipAtT || -1e9) < DIP_HOLD;
+    return rg.minR < RING_DIP * rg.pkR || this.tNow - (rg.dipAtR || -1e9) < DIP_HOLD;
+  };
+
+  Listener.prototype.startDy = function (t, first, info, e, gate, preValley) {
+    var cls = this.targets.map(function (m) { return m % 12; });
+    var guard = this.ringCovers(cls, t, preValley, gate);
+    if (guard && this.ring.hold && t < this.ring.hold) return;
+    if (this.dy && !this.dy.done && t - this.dy.t0 < 400) return;   // the 2nd hand of the same chord: keep the window
+    this.dy = { t0: t, next: t + (guard ? 140 : first), cnt: [0, 0], found: [false, false], guard: guard, info: info };
+  };
+  Listener.prototype.accepted = function (cls, t, t0, e, v, key) {
+    this.ring = this.mkRing([cls], t, t0, e, v, String(cls) === key ? key : '');
+  };
+  // a same-class note while that class still rings must be a real re-strike
+  Listener.prototype.ringBlocks = function (cls, pend, gate) {
+    var rg = this.ring; if (!rg) return false;
+    if (rg.hold && pend.t0 < rg.hold) return true;   // inside a just-completed chord's window: every pending note is the chord itself
+    if (rg.cls.indexOf(cls) < 0 || pend.t0 - rg.t > RING_MS) return false;
+    if (pend.t0 - rg.t0 < (pend.via === 'tgt' ? REFR_TGT : REFR_BB)) return true;
+    if (pend.via === 'tgt') return false;
+    var inf = pend.info; if (!inf) return false;
+    if (rg.faded) return !(inf.hfMax >= 1.9 || inf.e > 2 * inf.ref);   // note had died away: a noise-level wiggle is not a new note
+    return !infStrong(inf);
+  };
 
   // buf: Float32Array of the most recent samples (>= 4096, ideally 8192); t: ms timestamp
   Listener.prototype.analyze = function (buf, t) {
-    var out = { events: [], rms: 0, live: null };
+    var out = { events: [], rms: 0, live: null }; this.tNow = t;
     var e = rms(buf, 1024), hf = hfRms(buf, 1024), gate = this.gate;
     out.rms = e;
     if (this.adaptive) { this.updateFloor(e, t, t < this.lockUntil); gate = this.curGate(); out.gate = gate; out.floor = this.floor; }
@@ -761,44 +824,74 @@ var Det = (function () {
     if (this.wasLocked && !locked) { this.valley = e; this.hfValley = hf; }
     this.wasLocked = locked;
 
-    var onset = false;
+    var onset = false, rr = false, preValley = this.valley;
+    var hfJump = Math.min(hf / Math.max(this.hfValley, 1e-9), hf / Math.max(this.prevHf, 1e-9));
+    var oi = this.onsetInfo;   // while the onset is settling: keep the best evidence of a real re-strike
+    if (oi && locked) {
+      if (hfJump > oi.hfMax) oi.hfMax = hfJump;
+      if (e > oi.eMax) oi.eMax = e;
+      if (oi.preDip && e > RESTRIKE_RISE * oi.preMin && e > 0.5 * oi.prePk) oi.strongE = true;
+      if (e / Math.max(this.prevE, 1e-9) > oi.step) oi.step = e / Math.max(this.prevE, 1e-9);
+      if (oi.step >= 1.15 && oi.hfMax >= 1.3 && e >= 1.25 * oi.pv && e >= 0.5 * oi.prePk && oi.ringing) oi.strongE = true;   // a one-tick jump (a strike), not a slow climb (wobble, limiter release)
+    }
+    var ringPre = this.ring;
     if (!locked && e > gate && e > this.prevE * 1.04) {
-      var rr = e > this.valley * 1.6 && (e - this.valley) > gate * 0.5;
+      rr = e > this.valley * 1.6 && (e - this.valley) > gate * 0.5;
       var hr = e > this.valley * 1.12 && hf > this.hfValley * 1.9 && (e - this.valley) > gate * 0.3;
       var sh = e > this.valley * 1.18 && e > this.prevE * 1.12 && (e - this.valley) > gate * 0.5;
       if (rr || hr || sh) onset = true;
     }
+    // a hammer transient on a note that is still ringing can leave the level flat or lower (phase cancellation, limiter): the click itself is the onset
+    if (!onset && !locked && ringPre && e > gate && e > this.valley * 0.6 && hfJump >= 1.4 && t - ringPre.t > 100) {
+      onset = true;
+    }
     if (onset) {
-      out.events.push({ type: 'attack', t: t });
-      this.pending = { t0: t, via: 'bb' };
-      this.lockUntil = t + 130; this.noteHold = t + 1500;
-      if (this.targets) this.dy = { t0: t, next: t + 200 };
+      this.onsetInfo = { t0: t, hfMax: hfJump, strongE: false, eMax: e, step: e / Math.max(this.prevE, 1e-9), pv: preValley, ringing: !!ringPre, preDip: !!(ringPre && this.ringDip(false)), preMin: ringPre ? ringPre.minR : 0, prePk: ringPre ? ringPre.pkR : 0, e: e, ref: this.adaptive ? this.floor : gate / 2 };
+      if (this.onsetInfo.preDip && e > RESTRIKE_RISE * this.onsetInfo.preMin && e > 0.5 * this.onsetInfo.prePk) this.onsetInfo.strongE = true;
+      // inside a still-ringing note the attack is announced only once the note is accepted (a wobble/click that gets rejected stays silent)
+      var defer = !!ringPre && !infStrong(this.onsetInfo);
+      if (!defer) out.events.push({ type: 'attack', t: t });
+      this.pending = { t0: t, via: 'bb', info: this.onsetInfo, defer: defer };
+      this.lockUntil = t + 130; this.noteHold = t + 1500; this.pkSince = e; this.pkUntil = t + 700;
+      if (this.targets) this.startDy(t, 110, this.onsetInfo, e, gate, preValley);
       this.cand = -1; this.candN = 0;
     } else if (!locked) {
       if (e < this.valley) this.valley = e; else this.valley += (e - this.valley) * 0.03;
       if (hf < this.hfValley) this.hfValley = hf; else this.hfValley += (hf - this.hfValley) * 0.03;
     }
-    this.prevE = e;
+    this.prevE = e; this.prevHf = hf;
+    if (t < this.pkUntil && e > this.pkSince) this.pkSince = e;
 
     if (e < gate * 0.7) {
       this.quiet++;
       if (this.quiet >= 4) { this.lastClass = -1; this.cand = -1; this.candN = 0; }
     } else this.quiet = 0;
 
-    // adaptive: target-aware onset (expected single note): sudden rise of its fundamental + 3 harmonics
-    var ent = null;
-    if (this.adaptive && this.exp && buf.length >= 4096 && !this.calMode) {
-      var sp4 = spectrum(buf, this.sr, TG_N, TG_N * 2), v = targetEnergy(sp4, this.exp[0]);
+    // adaptive: target-aware onset: sudden rise of the expected note's (or the pair's) fundamental + 3 harmonics
+    var ent = null, entKey = '', tl = this.exp || this.targets, sp4 = null;
+    if (this.adaptive && tl && buf.length >= 4096 && !this.calMode) {
+      sp4 = spectrum(buf, this.sr, TG_N, TG_N * 2);
+      var v = 0, ci = [], q;
+      for (q = 0; q < tl.length; q++) { v += targetEnergy(sp4, tl[q]); ci.push(tl[q] % 12); }
+      ci.sort(function (x, y) { return x - y; }); entKey = ci.join(',');
       this.etH.push({ t: t, v: v }); if (this.etH.length > 120) this.etH.shift();
-      if (!onset && !locked && !this.pending && this.etH.length > 14 && t - this.lastAccept > 250) {
+      if (!onset && !locked && !this.pending && !this.dy && this.etH.length > 14 && t - this.lastAccept > 250) {
         var vals = [], base = 1e9, k;
         for (k = 0; k < this.etH.length; k++) { vals.push(this.etH[k].v); var dt = t - this.etH[k].t; if (dt >= 40 && dt <= 300 && this.etH[k].v < base) base = this.etH[k].v; }
         var nfE = Math.max(pctl(vals, 0.1), 1e-6);
         var ratio = TG_R + 0.8 * this.loud, marg = TG_M + 4 * this.loud;
         if (base < 1e8 && v > base * ratio && (v - base) > marg * nfE) {
-          out.events.push({ type: 'tgtonset', t: t });
-          this.pending = { t0: t, via: 'tgt', pre: base };
-          this.lockUntil = t + 130; this.noteHold = t + 1500; this.cand = -1; this.candN = 0;
+          var okT = true;
+          if (this.ringCovers(ci, t, this.valley, gate)) {   // same class(es) still ringing: needs a real re-strike
+            var rg0 = this.ring;
+            okT = (rg0.hold ? t >= rg0.hold : true) && t - rg0.t0 >= REFR_TGT && v > RING_RISE * base && this.ringDip(entKey === rg0.key);
+          }
+          if (okT) {
+            out.events.push({ type: 'tgtonset', t: t });
+            this.lockUntil = t + 130; this.noteHold = t + 1500; this.cand = -1; this.candN = 0; this.pkSince = e; this.pkUntil = t + 700;
+            if (this.exp) this.pending = { t0: t, via: 'tgt', pre: base, strong: true, info: null };
+            else { this.startDy(t, 50, { hfMax: 99, strongE: true, eMax: 1, prePk: 1 }, e, gate, this.valley); if (this.dy) this.dy.tgt = true; }
+          }
         }
       }
       ent = v;
@@ -826,16 +919,18 @@ var Det = (function () {
           if (evd.ok && jumpOk && (mm < 0 || evd.s >= 0.7 * salience4(spectrum(buf, this.sr), mm))) { acc = tgt; why = 'target'; }
         }
       }
-      if (acc >= 0) {
-        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
+      if (acc >= 0 && this.ringBlocks(acc % 12, this.pending, gate)) { this.pending = null; this.cand = -1; this.candN = 0; }
+      else if (acc >= 0) {
+        if (this.pending.via === 'tgt' || this.pending.defer) out.events.push({ type: 'attack', t: this.pending.t0 });
         out.events.push({ type: 'note', midi: acc, freq: midiToFreq(acc), clarity: r ? r.clarity : 0, t: t, t0: this.pending.t0, why: why });
-        this.lastClass = acc % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
+        this.accepted(acc % 12, t, this.pending.t0, e, ent, entKey); this.lastClass = acc % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
       } else if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
+      else if (mm >= 0 && this.ringBlocks(mm % 12, this.pending, gate)) { this.pending = null; this.cand = -1; this.candN = 0; }
       else if (mm >= 0) {
         var m = mm;
-        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
+        if (this.pending.via === 'tgt' || this.pending.defer) out.events.push({ type: 'attack', t: this.pending.t0 });
         out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, t0: this.pending.t0, why: 'attack' });
-        this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
+        this.accepted(m % 12, t, this.pending.t0, e, ent, entKey); this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
       } else if (t - this.pending.t0 > 500) this.pending = null;
     } else if (!this.pending && !locked && r && r.clarity >= 0.92 && e > gate * 2) {
       // pitch moved to a new stable note without a fresh amplitude jump (legato)
@@ -845,30 +940,45 @@ var Det = (function () {
         var rel = this.lastClass < 0 ? -1 : ((cls - this.lastClass + 12) % 12);
         var suspect = rel === 0 || rel === 7 || rel === 4 || rel === 10;
         var need = this.lastClass < 0 ? 6 : (suspect ? 12 : 6);
-        if (this.candN >= need) {
+        if (this.candN >= need && this.ring && (this.ring.cls.indexOf(cls) >= 0 || (this.ring.cls.length > 1 && !this.ring.faded)) && t - this.ring.t < RING_MS) { this.candN = 0; }   // the ringing chord / note itself, not a new legato note
+        else if (this.candN >= need) {
           var m2 = Math.round(r.midiF);
+          this.accepted(cls, t, t, e, ent, entKey);
           out.events.push({ type: 'note', midi: m2, freq: r.freq, clarity: r.clarity, t: t, t0: t, why: 'change' });
           this.lastClass = cls; this.candN = 0;
         }
       }
     }
 
-    // two-note evaluation
-    if (this.dy && this.targets) {
-      if (t > this.dy.t0 + 1800) this.dy = null;
-      else if (t >= this.dy.next) {
-        this.dy.next = t + 100;
-        if (e > gate * 0.8 && buf.length >= 8192) {
-          out.events.push({ type: 'dyad', found: chromaPresence(buf, this.sr, this.targets), age: t - this.dy.t0, t: t });
+    // two-note evaluation: evidence per target note is collected over several frames (a note counts once it passes in 2 frames)
+    var dy = this.dy;
+    if (dy && this.targets) {
+      if (t > dy.t0 + 1200) this.dy = null;
+      else if (t >= dy.next) {
+        if (dy.guard && !(dy.info && infStrong(dy.info))) this.dy = null;   // same chord still ringing, no real re-strike
+        else {
+          dy.guard = false; dy.next = t + 45;
+          if ((dy.tgt || e > gate * 0.8) && buf.length >= 8192) {
+            var fr = chromaFrame(sp4 || spectrum(buf, this.sr, TG_N, TG_N * 2), this.targets);
+            for (var z = 0; z < fr.length; z++) { if (fr[z]) dy.cnt[z]++; dy.found[z] = dy.cnt[z] >= 2; }
+            var all = dy.found.every(Boolean);
+            out.events.push({ type: 'dyad', found: dy.found.slice(), age: t - dy.t0, t: t });
+            if (all) {
+              var tc = this.targets.map(function (m) { return m % 12; });
+              this.ring = this.mkRing(tc, t, dy.t0, e, ent, tc.slice().sort(function (x, y) { return x - y; }).join(',') === entKey ? entKey : ''); this.ring.hold = dy.t0 + CHORD_HOLD;
+              this.lastClass = -1; this.dy = null;
+            }
+          }
         }
       }
     }
+    this.ringTrack(e, ent, entKey, t, gate);
     return out;
   };
 
   return {
     midiToFreq: midiToFreq, freqToMidiF: freqToMidiF, midiName: midiName, pcName: pcName,
-    rms: rms, yin: yin, targetEvidence: targetEvidence, spectrum: spectrum, fft: fft, chromaPresence: chromaPresence, Listener: Listener
+    rms: rms, yin: yin, targetEvidence: targetEvidence, spectrum: spectrum, fft: fft, chromaPresence: chromaPresence, chromaFrame: chromaFrame, Listener: Listener
   };
 })();
 

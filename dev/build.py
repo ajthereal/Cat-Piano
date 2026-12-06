@@ -1,5 +1,7 @@
-import re
-S='/home/claude/caty-piano/src/'
+import re, os
+HERE=os.path.dirname(os.path.abspath(__file__))
+S=os.path.join(HERE,'src')+os.sep
+OUT=os.path.join(HERE,'..','index.html')
 r=lambda n:open(S+n).read()
 js=''.join(r(n)+'\n' for n in ['detector.js','cats.js','music.js','audio.js','staff.js','app1.js','app2.js','rhythm.js','app3.js'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = Det;","")
@@ -16,5 +18,5 @@ html='''<!DOCTYPE html>
 'use strict';
 '''+js+'''
 </script></body></html>'''
-open('/home/claude/caty-piano/index.html','w').write(html)
+open(OUT,'w').write(html)
 print(len(html))

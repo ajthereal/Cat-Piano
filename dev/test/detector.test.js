@@ -1,6 +1,6 @@
-const Det = require('../src/detector.js');
+const Det = require(process.env.DET_PATH || '../src/detector.js');
 const SR = 48000;
-let seed = 12345; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 - 0.5; }
+let seed = +process.env.SEED || 12345; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 - 0.5; }
 function tone(sig, midi, startS, durS, o) {
   o = o || {}; const tau = o.tau || 1.2, amp = o.amp || 0.08, f0 = Det.midiToFreq(midi);
   const B = 0.0004, n0 = Math.floor(startS * SR), n1 = Math.min(sig.length, Math.floor((startS + durS) * SR));
@@ -10,14 +10,16 @@ function tone(sig, midi, startS, durS, o) {
   for (let n = 1; n <= 10; n++) {
     const f = n * f0 * Math.sqrt(1 + B * n * n); if (f > 8000) break;
     let a = (1 / Math.pow(n, 1.0)) * (n === 1 ? lowWeak : 1) * (n === 2 && f0 < 160 ? 1.3 : 1);
-    parts.push({ f, a, tau: tau / Math.pow(n, 0.6), ph: rnd() * 6.28 });
+    parts.push({ f, a, tau: tau / Math.pow(n, 0.6), ph: rnd() * 6.28, wph: o.wobble ? rnd() * 6.28 : 0, whz: o.wobble ? o.wobble.hz * (0.8 + 0.4 * (rnd() + 0.5)) : 0 });
   }
   for (let i = n0; i < n1; i++) {
     const t = (i - n0) / SR; let v = 0;
-    for (const p of parts) v += p.a * Math.exp(-t / p.tau) * Math.sin(2 * Math.PI * p.f * t + p.ph);
+    for (const p of parts) v += p.a * Math.exp(-t / p.tau) * Math.sin(2 * Math.PI * p.f * t + p.ph) * (o.wobble ? 1 + o.wobble.depth * Math.sin(2 * Math.PI * p.whz * t + p.wph) : 1);
+    if (o.pump) v *= 1 - o.pump.depth * Math.exp(-t / o.pump.rel); // limiter gain recovering after a loud attack
     let env = Math.min(1, t / 0.004);
     if (o.fadeIn) env *= Math.min(1, t / o.fadeIn);
     if (rel && i > n1 - rel) env *= (n1 - i) / rel;
+    else if (n1 < sig.length && i > n1 - 288) env *= (n1 - i) / 288; // 6 ms release so a tone never ends in a click
     sig[i] += v * amp * env * 0.5;
   }
   if (o.thump !== false) { // hammer thump: short noisy burst
@@ -192,6 +194,103 @@ for (const exp of [null, [64], [48]]) {
 { let bad = 0; for (const [t, w] of [[64, 67], [64, 71], [64, 60], [60, 67], [48, 55], [72, 76]]) for (const rel of [-20, -30]) { const ev = runA(softSig([w], rel, 4.2), { expected: [t] }).filter(e => e.type === 'note'); if (ev.some(e => e.midi % 12 === t % 12)) bad++; }
   check('soft wrong notes never accepted as the target (12 cases)', bad === 0, 'bad=' + bad); }
 log.push('SOFT summary (exactly-once, of 32): ' + JSON.stringify(SOFT));
+
+// ---------- 9. same-note re-trigger (A) and two-hand dyads (B), in the app's mic chain ----------
+function chainSig(placements, lenS, relDb, noiseRaw) { // placements: [{m, start, dur, o}]
+  const sig = new Float32Array(Math.floor(SR * lenS)); const a = 0.08 * dB(relDb || 0);
+  placements.forEach(p => tone(sig, p.m, p.start, p.dur, Object.assign({ amp: a, tau: 1.2 }, p.o || {})));
+  pinkNoise(sig, noiseRaw === undefined ? dB(-50) : noiseRaw); highpass(sig, 70); for (let i = 0; i < sig.length; i++) sig[i] = Math.tanh(sig[i] * GAIN);
+  return sig;
+}
+// emulates the app: expected note stays set (re-set after every accepted note), optional target pair, optional script of expectation changes
+function runApp(sig, o) {
+  o = o || {}; const L = new Det.Listener(SR, { adaptive: true }); const ev = [], hop = Math.round(0.025 * SR);
+  if (o.targets) L.setTargets(o.targets); if (o.expected) L.setExpected(o.expected);
+  let sc = (o.script || []).slice();
+  for (let i = 8192; i <= sig.length; i += hop) {
+    const t = i / SR * 1000;
+    while (sc.length && sc[0].t <= t) { const c = sc.shift(); L.setTargets(c.targets || null); L.setExpected(c.expected || null); }
+    const out = L.analyze(sig.subarray(i - 8192, i), t);
+    out.events.forEach(e => { ev.push(e); if (e.type === 'note' && o.expected && !o.noReset) L.setExpected(o.expected); });
+  }
+  return ev;
+}
+const nm = ev => ev.filter(e => e.type === 'note');
+// A1: one held note, expected = same note re-set after accept -> exactly 1 note
+for (const m of [60, 52, 67]) for (const rel of [0, -20]) for (const [kind, o] of [
+  ['wobble 1Hz 15%', { wobble: { depth: 0.15, hz: 1 } }], ['wobble 2Hz 25%', { wobble: { depth: 0.25, hz: 2 } }],
+  ['limiter pump', { pump: { depth: 0.6, rel: 0.18 } }], ['pump slow', { pump: { depth: 0.7, rel: 0.3 } }], ['wobble+pump', { wobble: { depth: 0.2, hz: 1.5 }, pump: { depth: 0.6, rel: 0.2 } }]]) {
+  const sig = chainSig([{ m, start: 2.5, dur: 2.5, o }], 5.2, rel);
+  const ev = runApp(sig, { expected: [m] }), n = nm(ev);
+  check('held ' + Det.midiName(m) + ' ' + rel + 'dB ' + kind + ' -> exactly 1 note', n.length === 1 && n[0].midi % 12 === m % 12, 'notes=' + n.length);
+}
+// A2: restruck C C C (new tone with thump on top of the ringing one)
+for (const gap of [[0.35, 0.5], [0.5, 0.8], [0.8, 0.35], [0.5, 0.35]]) for (const rel of [0, -20]) for (const wob of [false, true]) {
+  if (rel < 0 && (gap[0] < 0.8 || gap[1] < 0.8)) { // soft restrike under 0.8 s: the re-strike adds no measurable energy on the ringing note (pre-existing limit), only 'never double-count' is asserted
+    const o = wob ? { wobble: { depth: 0.2, hz: 1.5 } } : {}; const st = [2.5, 2.5 + gap[0], 2.5 + gap[0] + gap[1]];
+    const n = nm(runApp(chainSig(st.map(s0 => ({ m: 60, start: s0, dur: 2.2, o })), 5.8, rel), { expected: [60] }));
+    check('soft restruck C C C gaps ' + gap.join('/') + (wob ? ' wobble' : '') + ' -> never more than 3 (info: got ' + n.length + ')', n.length <= 3, 'notes=' + n.length); continue;
+  }
+  const o = wob ? { wobble: { depth: 0.2, hz: 1.5 } } : {}; const st = [2.5, 2.5 + gap[0], 2.5 + gap[0] + gap[1]];
+  const sig = chainSig(st.map(s0 => ({ m: 60, start: s0, dur: 2.2, o })), 5.8, rel);
+  const ev = runApp(sig, { expected: [60] }), n = nm(ev);
+  check('restruck C C C gaps ' + gap.join('/') + ' ' + rel + 'dB' + (wob ? ' wobble' : '') + ' -> exactly 3', n.length === 3, 'notes=' + n.length);
+}
+// A3: different notes stay fast
+for (const gap of [0.15, 0.2, 0.25]) for (const kind of ['legato', 'detached']) for (const rel of [0, -10]) {
+  const sig = chainSig([{ m: 60, start: 2.5, dur: kind === 'legato' ? 2 : gap + 0.02, o: kind === 'legato' ? {} : { fadeOut: 0.03 } }, { m: 62, start: 2.5 + gap, dur: 1.8 }], 5, rel);
+  const L = new Det.Listener(SR, { adaptive: true }), got = [], hop = Math.round(0.025 * SR); let step = 0; const seq = [60, 62]; L.setExpected([seq[0]]);
+  for (let i = 8192; i <= sig.length; i += hop) { const o2 = L.analyze(sig.subarray(i - 8192, i), i / SR * 1000); o2.events.forEach(e => { if (e.type === 'note') { got.push(e.midi % 12); if (step < 1) L.setExpected([seq[++step]]); else L.setExpected([seq[step]]); } }); }
+  check('C then D ' + gap + 's ' + kind + ' ' + rel + 'dB -> both', JSON.stringify(got) === JSON.stringify([0, 2]), got.join(','));
+}
+// B: dyads (adaptive listener, targets set, as the app)
+function dyadRun(t, sig) { return runApp(sig, { targets: t }).filter(e => e.type === 'dyad'); }
+function firstAll(evs) { const e = evs.find(x => x.found.every(Boolean)); return e ? e.age : null; }
+const DY = [[48, 64], [55, 71], [60, 67], [52, 72]];
+const med = a => { const b = a.filter(x => x !== null).sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+const TT = { sim: [], late100: [], late150: [], soft: [] };
+for (const t of DY) {
+  const nmx = Det.midiName(t[0]) + '+' + Det.midiName(t[1]);
+  for (const [kind, rel, late] of [['sim', 0, 0], ['sim', -20, 0], ['late100', 0, 0.1], ['late150', 0, 0.15], ['late100', -20, 0.1], ['late150', -20, 0.15]]) {
+    const sig = chainSig([{ m: t[0], start: 2.5, dur: 2.2, o: { amp: 0.08 * dB(rel) } }, { m: t[1], start: 2.5 + late, dur: 2.2 - late, o: { amp: 0.06 * dB(rel) } }], 5, 0);
+    const a = firstAll(dyadRun(t, sig)); (TT[rel < 0 && kind === 'sim' ? 'soft' : kind] || []).push(a);
+    const lim = kind === 'sim' ? 250 : 350;
+    check('dyad ' + nmx + ' ' + kind + ' ' + rel + 'dB -> all found by ' + lim + ' ms', a !== null && a <= lim, 'age=' + a);
+  }
+  for (let k = 0; k < 2; k++) for (const rel of [0, -20]) {
+    const sig = chainSig([{ m: t[k], start: 2.5, dur: 2.2, o: { amp: 0.08 * dB(rel) } }], 5, 0);
+    const evs = dyadRun(t, sig); check('dyad ' + nmx + ' only ' + Det.midiName(t[k]) + ' ' + rel + 'dB -> never both', evs.every(e => !e.found.every(Boolean)), 'evals=' + evs.length);
+  }
+}
+// wrong pairs and octave/fifth traps
+for (const [t, played, name] of [[[48, 64], [48, 65], 'C3+E4 expected, C3+F4 played'], [[48, 64], [49, 64], 'C3+E4 expected, C#3+E4 played'], [[48, 55], [48], 'C3+G3 expected, C3 alone'], [[48, 55], [55], 'C3+G3 expected, G3 alone'],
+  [[48, 60], [48], 'C3+C4 expected, C3 alone (same class forgiven: not asserted)'], [[55, 62], [55], 'G3+D4 expected, G3 alone'], [[60, 67], [60], 'C4+G4 expected, C4 alone'], [[55, 71], [55, 66], 'G3+B4 expected, G3+F#4 played'], [[52, 72], [52, 71], 'E3+C5 expected, E3+B4 played']]) {
+  if (name.indexOf('not asserted') > 0) continue;
+  for (const rel of [0, -20]) {
+    const sig = chainSig(played.map((m, i) => ({ m, start: 2.5, dur: 2.2, o: { amp: 0.08 * dB(rel) * (i ? 0.75 : 1) } })), 5, 0);
+    const evs = dyadRun(t, sig); check('wrong pair: ' + name + ' ' + rel + 'dB -> never all found', evs.every(e => !e.found.every(Boolean)), 'evals=' + evs.length);
+  }
+}
+// dyad then the next expected single note equal to one chord note: the ringing chord must not trigger it
+for (const [t, nextN] of [[[48, 64], 64], [[48, 64], 48], [[60, 67], 67], [[55, 71], 55], [[52, 72], 60]]) for (const late of [0, 0.15]) for (const rel of [0, -20]) {
+  const sig = chainSig([{ m: t[0], start: 2.5, dur: 2.5, o: { amp: 0.08 * dB(rel) } }, { m: t[1], start: 2.5 + late, dur: 2.5 - late, o: { amp: 0.06 * dB(rel) } }], 5.6, 0);
+  const L = new Det.Listener(SR, { adaptive: true }), hop = Math.round(0.025 * SR), notesAfter = []; L.setTargets(t); let done = false;
+  for (let i = 8192; i <= sig.length; i += hop) {
+    const o2 = L.analyze(sig.subarray(i - 8192, i), i / SR * 1000);
+    for (const e of o2.events) { if (e.type === 'dyad' && e.found.every(Boolean) && !done) { done = true; L.setTargets(null); L.setExpected([nextN]); } else if (done && e.type === 'note') notesAfter.push(e.midi); }
+  }
+  check('chord ' + t.map(Det.midiName).join('+') + (late ? ' (2nd +150ms)' : '') + ' ' + rel + 'dB then expected ' + Det.midiName(nextN) + ' -> no false note', done && notesAfter.length === 0, 'done=' + done + ' notes=' + notesAfter.map(Det.midiName).join(','));
+}
+// the same chord twice (restruck) counts twice; one held chord counts once
+{ const t = [48, 64];
+  const two = chainSig([0, 1].flatMap(k => [{ m: 48, start: 2.5 + k * 0.9, dur: 2 }, { m: 64, start: 2.5 + k * 0.9, dur: 2, o: { amp: 0.06 } }]), 6, 0);
+  let cnt = 0; const L = new Det.Listener(SR, { adaptive: true }); L.setTargets(t); const hop = Math.round(0.025 * SR);
+  for (let i = 8192; i <= two.length; i += hop) L.analyze(two.subarray(i - 8192, i), i / SR * 1000).events.forEach(e => { if (e.type === 'dyad' && e.found.every(Boolean)) { cnt++; L.setTargets(t.slice()); } });
+  check('same chord restruck twice -> 2 completions', cnt === 2, 'cnt=' + cnt);
+  const one = chainSig([{ m: 48, start: 2.5, dur: 3 }, { m: 64, start: 2.5, dur: 3, o: { amp: 0.06 } }], 6, 0); cnt = 0; const L2 = new Det.Listener(SR, { adaptive: true }); L2.setTargets(t);
+  for (let i = 8192; i <= one.length; i += hop) L2.analyze(one.subarray(i - 8192, i), i / SR * 1000).events.forEach(e => { if (e.type === 'dyad' && e.found.every(Boolean)) { cnt++; L2.setTargets(t.slice()); } });
+  check('one held chord -> 1 completion', cnt === 1, 'cnt=' + cnt); }
+log.push('DYAD time-to-detect (median first all-found age, ms; ' + (process.env.DET_PATH ? 'DET_PATH detector' : 'current detector') + '): simultaneous=' + med(TT.sim) + ' soft(-20dB)=' + med(TT.soft) + ' 2nd+100ms=' + med(TT.late100) + ' 2nd+150ms=' + med(TT.late150) + '  [' + JSON.stringify(TT) + ']');
 // timing
 { const sig = new Float32Array(8192); tone(sig, 48, 0, 0.2); const t0 = process.hrtime.bigint(); for (let i = 0; i < 20; i++) Det.yin(sig.subarray(4096), SR); const dt = Number(process.hrtime.bigint() - t0) / 1e6 / 20; log.push('yin ms/call (node) ' + dt.toFixed(2));
   const t1 = process.hrtime.bigint(); for (let i = 0; i < 10; i++) Det.chromaPresence(sig, SR, [48, 64]); log.push('chroma ms/call ' + (Number(process.hrtime.bigint() - t1) / 1e6 / 10).toFixed(2)); }
