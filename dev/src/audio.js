@@ -57,10 +57,10 @@ var Snd = {
     var self = this;
     return this.safe(function (c) {
       var t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.03), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
       var src = c.createBufferSource(); src.buffer = b;
-      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = accent ? 1900 : 1300; bp.Q.value = 0.8;
-      var g = c.createGain(); g.gain.value = accent ? 0.5 : 0.32;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = accent ? 2000 : 1400; bp.Q.value = 1.6;
+      var g = c.createGain(); g.gain.value = accent ? 1.0 : 0.62;
       src.connect(bp); bp.connect(g); g.connect(self.master); src.start(t);
       return true;
     });

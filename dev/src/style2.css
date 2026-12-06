@@ -57,6 +57,9 @@
 .bn.pop{animation:bnpop .35s cubic-bezier(.3,1.8,.5,1)}
 @keyframes bnpop{0%{transform:scale(.8)}60%{transform:scale(1.25)}100%{transform:scale(1.1)}}
 .spdchip{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;border:3px solid var(--line);border-radius:24px;padding:3px 14px 3px 8px;background:var(--butter);min-height:52px;flex:none;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+.clkchip{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px;border:3px solid var(--line);border-radius:24px;padding:3px 12px 3px 8px;background:#d9f2d4;color:#2b6b2b;min-height:52px;flex:none;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+.clkchip.off{background:#ece8ee;color:#8a8590}.clkchip:active{transform:translateY(3px)}
+.clkchip+.spdchip{margin-left:8px}
 .spdchip .catwrap{width:46px;height:38px}
 .spdchip:active{transform:translateY(3px)}
 /* count-in */
@@ -156,6 +159,8 @@
 
 /* ---- World 3: Repertoire (My Book) ---- */
 .flag{fill:none;stroke:var(--c);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.nbeam{stroke:none}.nbeam.R{fill:#ff5c9a}.nbeam.L{fill:#3d9bff}
+.nbeam.done{fill:#e3a100}.nbeam.miss{fill:#c9c5cc}.nbeam.late{fill:#e5a66b}
 .done .flag{stroke:#e3a100}
 .rn.miss .flag{stroke:#c9c5cc}.rn.j-early .flag,.rn.j-late .flag{stroke:#e5a66b}
 .octl{font:900 15px ui-rounded,system-ui,sans-serif;fill:var(--c);font-style:italic;pointer-events:none}

@@ -56,6 +56,7 @@ function groupMarkup(specs, o) {
   sp.sort(function (a, b) { return a.dd - b.dd || a.m - b.m; });
   n = sp.length;
   var lo = sp[0].dd, hi = sp[n - 1].dd, up = Math.abs(lo - mid) > Math.abs(hi - mid) ? lo < mid : hi < mid;
+  if (o.stemUp !== undefined) up = o.stemUp;
   // neighbouring steps (seconds) cannot sit on the same side of the stem
   if (up) { for (i = 1; i < n; i++) if (sp[i].dd - sp[i - 1].dd === 1 && !sp[i - 1].flip) sp[i].flip = true; }
   else { for (i = n - 2; i >= 0; i--) if (sp[i + 1].dd - sp[i].dd === 1 && !sp[i + 1].flip) sp[i].flip = true; }
@@ -65,8 +66,9 @@ function groupMarkup(specs, o) {
   sp.forEach(function (q) { ledgers(q.dd, hand).forEach(function (ld) { if (seen[ld]) return; seen[ld] = 1; var ly = yFor(ld, hand); s += '<line class="ledger" x1="' + minX + '" x2="' + maxX + '" y1="' + ly + '" y2="' + ly + '"/>'; }); });
   if (!whole) {
     var sx = up ? 9.4 : -9.4, y1 = up ? sp[0].y - 2 : sp[n - 1].y + 2, y2 = up ? sp[n - 1].y - 42 : sp[0].y + 42;
+    if (o.stemEndY !== undefined) y2 = o.stemEndY;
     s += '<line class="stem" x1="' + sx + '" x2="' + sx + '" y1="' + y1 + '" y2="' + y2 + '"/>';
-    if (eighth) s += up ? '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 9 15 13 14 28"/>' : '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 -9 15 -13 14 -28"/>';
+    if (eighth && !o.noFlag) s += up ? '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 9 15 13 14 28"/>' : '<path class="flag" d="M' + sx + ' ' + y2 + ' c1 -9 15 -13 14 -28"/>';
   }
   var shifted = null; sp.forEach(function (q) { if (q.sh && (!shifted || q.sh > shifted.sh)) shifted = q; });
   if (shifted && !o.ghost && !o.skipOctl) {
@@ -99,6 +101,12 @@ function groupMarkup(specs, o) {
 function pawMarkup(y, hand) {
   return '<g class="paw" transform="translate(0 ' + y + ') ' + (hand === 'L' ? '' : 'rotate(180)') + '"><g class="pawin"><ellipse cy="3" rx="7.5" ry="6" /><circle cx="-8.5" cy="-4" r="3.2"/><circle cx="-3" cy="-9" r="3.2"/><circle cx="3" cy="-9" r="3.2"/><circle cx="8.5" cy="-4" r="3.2"/></g></g>';
 }
+/* beamed eighths: per-hand direction + stem tip for this event (o.beam = { L: {up, y}, R: {...} }) */
+function bo(o, h) {
+  if (!o.beam || !o.beam[h]) return o;
+  var c = {}, k; for (k in o) c[k] = o[k];
+  c.stemUp = o.beam[h].up; c.stemEndY = o.beam[h].y; c.noFlag = true; return c;
+}
 /* a whole event (one note, or a chord of 2-4 notes in one or both hands): left hand group first, then right hand group */
 function chordMarkup(specs, o) {
   var g = { L: [], R: [] }, s = '';
@@ -107,7 +115,7 @@ function chordMarkup(specs, o) {
     var yR = Math.max.apply(null, g.R.map(specY)), yL = Math.min.apply(null, g.L.map(specY));
     if (yL - 12 > yR + 12) s += '<line class="tie" x1="0" x2="0" y1="' + (yR + 12) + '" y2="' + (yL - 12) + '"/>';
   }
-  ['L', 'R'].forEach(function (h) { if (g[h].length) s += '<g class="np ' + h + '">' + groupMarkup(g[h], o) + '</g>'; });
+  ['L', 'R'].forEach(function (h) { if (g[h].length) s += '<g class="np ' + h + '">' + groupMarkup(g[h], bo(o, h)) + '</g>'; });
   return s;
 }
 /* one note, drawn relative to (0,0) with absolute y (callers wrap it in <g class="np R|L">) */

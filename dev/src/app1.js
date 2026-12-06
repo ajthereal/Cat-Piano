@@ -17,9 +17,9 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, stars2: {}, stars3: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, stars3: {}, speed: {}, world: 1, lat: 90, click: true, clickV2: true, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
   load: function () {
-    try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
+    try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; if (!o.clickV2) { this.d.click = true; this.d.clickV2 = true; this.save(); } } } catch (e) { this.ok = false; }
   },
   save: function () {
     try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (e) { if (this.ok) { this.ok = false; App.toast('Progress cannot be saved in this browser, but you can keep playing!'); } }

@@ -54,6 +54,54 @@ RStaff.prototype.goPage = function (i, instant, ms) {
   this.scroll.style.transition = instant ? 'none' : 'transform ' + (ms || 450) + 'ms cubic-bezier(.4,0,.2,1)';
   this.scroll.style.transform = 'translateX(' + (ST.CLEF + 14 - p.x0) + 'px)';
 };
+/* beam plan: groups of 2 (or 4 across beats 1-2 / 3-4 of 4/4) eighths per hand; returns {opts: {eventIdx: {L:{up,y},R:..}}, polys: [{hand, pts, idx}]} */
+RStaff.prototype.beamPlan = function (all, ts, tap) {
+  var self = this, U = RS.U, opts = {}, polys = [], used = {};
+  if (tap) return { opts: opts, polys: polys };
+  var isE = function (e) { return e && e.type === 'note' && !e.tap && e.dur === 0.5 && e.notes && e.notes.length; };
+  var onBeat = function (e) { return Math.abs(e.bib - Math.round(e.bib)) < 1e-9; };
+  var hasH = function (e, h) { return e.hands.indexOf(h) >= 0; };
+  var nxt = function (i, k) { var a = all[i], b = all[i + k]; return isE(b) && b.bar === a.bar && Math.abs(b.beat - a.beat - k * 0.5) < 1e-9; };
+  var plan = function (idx, h) {
+    var mid = h === 'L' ? 22 : 34, lo = 99, hi = -99, ev = idx.map(function (i) {
+      var e = all[i], ys = [], x = e.beat * U + U / 2 + self.gapAt(e.beat);
+      evSpecs(e).forEach(function (sp) { if (sp.hand !== h) return; var dd = dispDia(sp.d, h); lo = Math.min(lo, dd); hi = Math.max(hi, dd); ys.push(yFor(dd, h)); });
+      return { i: i, x: x, top: Math.min.apply(null, ys), bot: Math.max.apply(null, ys) };
+    });
+    var up = Math.abs(lo - mid) > Math.abs(hi - mid) ? lo < mid : hi < mid, L = 40, T = 7, sx = up ? 9.4 : -9.4;
+    var first = ev[0], last = ev[ev.length - 1], span = last.x - first.x;
+    var D = up ? last.top - first.top : last.bot - first.bot; D = Math.max(-14, Math.min(14, D * 0.5));
+    var y0 = up ? 1e9 : -1e9;
+    ev.forEach(function (q) { var f = (q.x - first.x) / span, v = (up ? q.top - L : q.bot + L) - D * f; y0 = up ? Math.min(y0, v) : Math.max(y0, v); });
+    var yAt = function (q) { return y0 + D * (q.x - first.x) / span; };
+    ev.forEach(function (q) { (opts[q.i] = opts[q.i] || {})[h] = { up: up, y: +(yAt(q) + (up ? T / 2 : -T / 2)).toFixed(1) }; });
+    var xa = first.x + sx, xb = last.x + sx, ya = y0, yb = y0 + D, d = up ? T : -T;
+    polys.push({ hand: h, idx: idx, pts: xa.toFixed(1) + ',' + (ya - (up ? 1.4 : -1.4)).toFixed(1) + ' ' + (xb).toFixed(1) + ',' + (yb - (up ? 1.4 : -1.4)).toFixed(1) + ' ' + xb.toFixed(1) + ',' + (yb + d).toFixed(1) + ' ' + xa.toFixed(1) + ',' + (ya + d).toFixed(1) });
+  };
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i]; if (!isE(e) || !onBeat(e) || used[i]) continue;
+    var n = (ts === 4 && Math.abs(e.bib % 2) < 1e-9 && nxt(i, 1) && nxt(i, 2) && nxt(i, 3) && all[i + 1].bib % 1 && !onBeat(all[i + 1]) && onBeat(all[i + 2])) ? 4 : (nxt(i, 1) && !onBeat(all[i + 1]) ? 2 : 0);
+    if (!n) continue;
+    ['L', 'R'].forEach(function (h) {
+      var idx = [], ok = true, k;
+      for (k = 0; k < n; k++) { if (hasH(all[i + k], h)) idx.push(i + k); else ok = false; }
+      if (!ok && n === 4) { // fall back to the two pairs
+        [0, 2].forEach(function (s) { if (hasH(all[i + s], h) && hasH(all[i + s + 1], h)) plan([i + s, i + s + 1], h); });
+      } else if (ok) plan(idx, h);
+    });
+    for (var k = 0; k < n; k++) used[i + k] = 1;
+  }
+  return { opts: opts, polys: polys };
+};
+RStaff.prototype.syncBeams = function () {
+  var self = this; (this.beams || []).forEach(function (b) {
+    var cl = b.idx.map(function (i) { var n = self.nodes[i]; return n && n.nt ? n.nt.classList : null; });
+    var all = function (c) { return cl.every(function (x) { return x && x.contains(c); }); }, any = function (c) { return cl.some(function (x) { return x && x.contains(c); }); };
+    b.el.classList.toggle('miss', all('miss'));
+    b.el.classList.toggle('done', all('done') && !any('j-early') && !any('j-late'));
+    b.el.classList.toggle('late', all('done') && (any('j-early') || any('j-late')));
+  });
+};
 RStaff.prototype.load = function (all, ts, total, tap) {
   var self = this, U = RS.U, h = '';
   this.ts = ts; this.total = total; this.tap = !!tap; this.all = all; this.moves = all.filter(function (e) { return e.type === 'move'; }); this.nodes = {};
@@ -70,6 +118,7 @@ RStaff.prototype.load = function (all, ts, total, tap) {
     var bx = k * U + U / 2 + this.gapAt(k);
     h += '<text class="bnum' + (k % ts === 0 ? ' one' : '') + '" x="' + bx + '" y="40" text-anchor="middle">' + (k % ts + 1) + '</text>';
   }
+  var bp = this.beamPlan(all, ts, tap), beamH = '';
   all.forEach(function (e, i) {
     if (e.type === 'move') {
       var mx = e.beat * U + self.gapStrict(e.beat) + RS.MOVEW / 2;
@@ -84,7 +133,7 @@ RStaff.prototype.load = function (all, ts, total, tap) {
     var g = '<g class="nt rn" data-i="' + i + '" transform="translate(' + x + ' 0)">';
     if (tap) g += '<g transform="translate(0 42)"><g class="np R">' + noteMarkup(71, 'R', { dur: e.dur, nochip: true }) + '</g></g>';
     else {
-      g += chordMarkup(evSpecs(e), { dur: e.dur, nochip: true, skipOctl: octSkip(all[i - 1], e) });
+      g += chordMarkup(evSpecs(e), { dur: e.dur, nochip: true, skipOctl: octSkip(all[i - 1], e), beam: bp.opts[i] });
     }
     g += '</g>';
     // lane under the notes: finger chips that turn into paw stamps
@@ -109,9 +158,11 @@ RStaff.prototype.load = function (all, ts, total, tap) {
     }
     h += g;
   });
+  bp.polys.forEach(function (p, k) { h += '<polygon class="nbeam ' + p.hand + '" data-b="' + k + '" points="' + p.pts + '"/>'; });
   h += '<g class="ph" id="rph"><rect x="-3.5" y="14" width="7" height="' + (RS.VH - 22) + '" rx="3.5"/><circle cy="14" r="9"/></g>';
   this.scroll.innerHTML = h;
   this.ph = this.scroll.querySelector('#rph');
+  this.beams = bp.polys.map(function (p, k) { return { idx: p.idx, el: self.scroll.querySelector('.nbeam[data-b="' + k + '"]') }; });
   [].forEach.call(this.scroll.querySelectorAll('[data-i]'), function (n) { var i = n.getAttribute('data-i'), c = n.getAttribute('class').split(' ')[0]; (self.nodes[i] = self.nodes[i] || {})[c] = n; });
   this.svg.classList.toggle('names', Store.d.names);
   this.pg = 0; this.resize();
@@ -128,8 +179,9 @@ RStaff.prototype.stamp = function (i, kind, ev) {
   if (chips) chips.style.display = 'none';
   var nt = n.nt; if (nt) { nt.classList.remove('cur'); nt.classList.add(kind === 'missed' ? 'miss' : 'done', 'j-' + kind); if (kind !== 'missed') [].forEach.call(nt.querySelectorAll('.bnc'), function (b) { b.classList.remove('hit'); void b.getBoundingClientRect(); b.classList.add('hit'); }); }
   var hb = n.hbar; if (hb) hb.classList.add(kind === 'missed' ? 'miss' : 'hit');
+  this.syncBeams();
 };
-RStaff.prototype.markPlayed = function (i) { var n = this.nodes[i]; if (n && n.nt) { n.nt.classList.add('done'); [].forEach.call(n.nt.querySelectorAll('.bnc'), function (b) { b.classList.remove('hit'); void b.getBoundingClientRect(); b.classList.add('hit'); }); } if (n && n.hbar) n.hbar.classList.add('hit'); };
+RStaff.prototype.markPlayed = function (i) { var n = this.nodes[i]; if (n && n.nt) { n.nt.classList.add('done'); [].forEach.call(n.nt.querySelectorAll('.bnc'), function (b) { b.classList.remove('hit'); void b.getBoundingClientRect(); b.classList.add('hit'); }); } if (n && n.hbar) n.hbar.classList.add('hit'); this.syncBeams(); };
 RStaff.prototype.ghost = function (i, midi) {
   var e = this.all[i]; if (!e || e.x === undefined) return;
   var g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'ghost'); g.setAttribute('transform', 'translate(' + (e.x + 4) + ' 0)');
@@ -207,11 +259,16 @@ var Rhythm = {
   drawBeatRow: function () {
     var h = '<div class="metro" id="pMetro">' + catEl(this.lv.song.tap ? 'drummer' : 'metronome', { view: 'head' }) + '<i class="pend"></i></div><div class="beats" id="pBeats">';
     for (var i = 1; i <= this.ts; i++) h += '<div class="bn' + (i === 1 ? ' one' : '') + '" data-n="' + i + '">' + i + '</div>';
-    $('#pBeat').innerHTML = h + '</div><button class="spdchip" id="spdChip" aria-label="Change speed"></button>';
-    var self = this; $('#spdChip').addEventListener('click', function () {
+    $('#pBeat').innerHTML = h + '</div><button class="clkchip" id="clkChip" aria-label="Metronome click"></button><button class="spdchip" id="spdChip" aria-label="Change speed"></button>';
+    var self = this; this.drawClk(); $('#clkChip').addEventListener('click', function () { Store.d.click = !Store.d.click; Store.save(); self.drawClk(); Play.say(Store.d.click ? 'Click is on' : 'Click is off'); }); $('#spdChip').addEventListener('click', function () {
       var i = SPEEDS.indexOf(self.sp); var nx = SPEEDS[(i + 1) % SPEEDS.length]; self.setSpeed(lvKey(self.lv), nx.id); self.begin(self.lv, {});
       Play.say(nx.name + ' speed: ' + nx.bpm + ' beats a minute');
     });
+  },
+  drawClk: function () {
+    var b = $('#clkChip'); if (!b) return; var on = !!Store.d.click;
+    b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'Metronome click is on. Tap to turn off' : 'Metronome click is off. Tap to turn on');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 21 L10.5 4 H13.5 L16 21 Z" fill="currentColor" opacity=".85"/><line x1="12" y1="17" x2="17" y2="7" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="16.4" cy="8.4" r="1.8" fill="#fff"/></svg><span>' + (on ? 'Click on' : 'Click off') + '</span>';
   },
   countIn: function (cEnd) {
     this.cEnd = cEnd; this.startMs = performance.now() + this.ts * this.beatMs - cEnd * this.beatMs;
@@ -281,7 +338,7 @@ var Rhythm = {
     var bn = $$('#pBeats .bn'); bn.forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-n') === num); });
     var bb = $('#pBeats .bn.on'); if (bb) { bb.classList.remove('pop'); void bb.offsetWidth; bb.classList.add('pop'); }
     var m = $('#pMetro'); if (m) { m.classList.remove('bob', 'bob1'); void m.offsetWidth; m.classList.add(num === 1 ? 'bob1' : 'bob'); }
-    if ((Store.d.click || this.demo) ) { this.ticks.push(performance.now()); if (this.ticks.length > 8) this.ticks.shift(); Snd.tick(num === 1); }
+    if (Store.d.click || this.demo || this.state === 'count') { this.ticks.push(performance.now()); if (this.ticks.length > 8) this.ticks.shift(); Snd.tick(num === 1); }
     if (this.demo && bi >= 0) Mic.ignore(this.beatMs * 1.5);
     if (bi < 0) return;
     if (bi === 0 && !this.demo) Play.say(this.tap ? 'Go! Tap on each number!' : 'Go! Keep counting!', 1400);
@@ -326,7 +383,7 @@ var Rhythm = {
       return;
     }
     if (this.state !== 'play' && this.state !== 'count') return;
-    if (src === 'mic' && Store.d.click && (clarity === undefined || clarity < 0.95)) { for (var k = 0; k < this.ticks.length; k++) if (Math.abs(now - this.ticks[k]) < 60) return; }
+    if (src === 'mic' && (clarity === undefined || clarity < 0.95)) { for (var k = 0; k < this.ticks.length; k++) if (Math.abs(now - this.ticks[k]) < 60) return; }
     var lat = src === 'mic' ? (Store.d.lat === undefined ? 90 : Store.d.lat) : 0;
     var ob = (now - lat - this.startMs) / this.beatMs;
     if (this.state === 'count' && ob < this.cEnd - MAXWIN) return;
