@@ -17,7 +17,7 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
@@ -30,7 +30,9 @@ function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
   return null;
 }
-function gateFromSens(s) { s = s || Store.d.sens; return 0.04 * Math.pow(0.5, (s - 1) * 0.7); }
+/* sensitivity slider 1..10 = "Soft piano" .. "Loud room": 1 listens closest to the room noise, 10 needs a clearer jump */
+function sensFactor(v) { v = v || Store.d.sens2 || 3; return 1.8 * Math.pow(1.25, v - 1); }
+function sensLoud(v) { v = v || Store.d.sens2 || 3; return (v - 1) / 9; }
 function matchNote(m, t) { return Store.d.strict ? m === t : (m % 12) === (t % 12); }
 
 /* ---- wake lock ---- */
@@ -42,7 +44,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 /* ---- microphone engine ---- */
 var Mic = {
   state: 'off', msg: '', ctx: null, stream: null, an: null, buf: null, L: null, timer: null, ignoreUntil: 0,
-  level: 0, live: null, lastUI: 0, targets: null,
+  level: 0, live: null, lastUI: 0, targets: null, targets1: null, GAIN: 4, nodes: null, cal: null,
   setState: function (st, msg) { this.state = st; this.msg = msg || ''; this.render(); },
   render: function () {
     var txt = { off: 'Ears are off. Tap to turn on', ask: 'Tap Allow when Safari asks', on: 'Caty is listening', err: this.msg }[this.state];
@@ -71,10 +73,15 @@ var Mic = {
         self.stream = stream;
         var src = c.createMediaStreamSource(stream);
         self.an = c.createAnalyser(); self.an.fftSize = 8192; self.an.smoothingTimeConstant = 0;
-        src.connect(self.an);
+        // mic chain: low-cut (rumble) -> gain x4 (soft notes) -> limiter (loud notes) -> analyser
+        var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70; hp.Q.value = 0.707;
+        var gn = c.createGain(); gn.gain.value = self.GAIN;
+        var lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+        src.connect(hp); hp.connect(gn); gn.connect(lim); lim.connect(self.an);
+        self.nodes = [src, hp, gn, lim];
         self.buf = new Float32Array(self.an.fftSize);
-        self.L = new Det.Listener(c.sampleRate, { gate: gateFromSens() });
-        self.L.setTargets(self.targets);
+        self.L = new Det.Listener(c.sampleRate, { adaptive: true, factor: sensFactor(), loud: sensLoud(), gateCal: Store.d.gateCal });
+        self.L.setTargets(self.targets); self.L.setExpected(self.targets1);
         stream.getTracks().forEach(function (t) { t.onended = function () { self.fail('The microphone stopped. Tap here to turn the ears on again.'); }; });
         try { c.resume(); } catch (e) {}
         clearInterval(self.timer); self.timer = setInterval(function () { self.tick(); }, 25);
@@ -93,11 +100,34 @@ var Mic = {
   stop: function (keepErr) {
     clearInterval(this.timer); this.timer = null;
     try { if (this.stream) this.stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); } catch (e) {}
-    this.stream = null; this.an = null; this.L = null;
+    this.stream = null; this.an = null; this.L = null; this.nodes = null; this.cal = null;
     if (!keepErr) this.setState('off');
   },
-  setTargets: function (t) { this.targets = t && t.length === 2 ? t.slice() : null; if (this.L) this.L.setTargets(this.targets); },
-  setGate: function () { if (this.L) this.L.setGate(gateFromSens()); },
+  /* t: the note(s) the app expects next. Pairs use the two-note check; a single note also gets the soft-note (target-aware) listener */
+  setTargets: function (t) {
+    this.targets = t && t.length === 2 ? t.slice() : null; this.targets1 = t && t.length === 1 ? t.slice() : null;
+    if (this.L) { this.L.setTargets(this.targets); if (!this.cal) this.L.setExpected(this.targets1); }
+  },
+  setGate: function () { if (this.L) { this.L.setSens(sensFactor(), sensLoud()); this.L.setCal(Store.d.gateCal); } },
+  curGate: function () { return this.L ? this.L.curGate() : 0.02; },
+  /* "Softest note check": hear 5 soft attacks, set the gate just below the quietest one, save it */
+  calStart: function (cb) {
+    if (this.state !== 'on' || !this.L) { cb('The ears are off. Tap "Turn on ears" first, then try again.', 'err'); return; }
+    this.cal = { cb: cb, peaks: [], cur: null, until: performance.now() + 45000 };
+    this.L.setCalMode(true); this.L.setExpected(null); cb('Play your softest note 5 times. Heard 0 of 5', '');
+  },
+  calEnd: function () { if (this.L) { this.L.setCalMode(false); this.L.setExpected(this.targets1); } this.cal = null; },
+  calTick: function (out, now) {
+    var c = this.cal; if (!c) return;
+    if (c.cur) { if (out.rms > c.cur.max) c.cur.max = out.rms; if (now - c.cur.t > 260) { c.peaks.push(c.cur.max); c.cur = null; c.cb('Play your softest note 5 times. Heard ' + c.peaks.length + ' of 5', ''); } }
+    for (var i = 0; i < out.events.length; i++) if (out.events[i].type === 'attack' && !c.cur && c.peaks.length < 5) c.cur = { t: now, max: out.rms };
+    if (c.peaks.length >= 5) {
+      var floor = this.L.floor, mn = Math.min.apply(null, c.peaks), g = Math.max(mn * 0.75, floor * 1.5), cb = c.cb;
+      this.calEnd();
+      if (mn < floor * 1.6) { Store.d.gateCal = g; Store.save(); this.L.setCal(g); cb('Saved, but those notes were very close to the room noise. For soft notes, play a little closer to the iPad or turn off fans and TV.', 'warn'); }
+      else { Store.d.gateCal = g; Store.save(); this.L.setCal(g); cb('Done. Soft notes like these will be heard now (saved).', 'ok'); }
+    } else if (now > c.until) { var cb2 = c.cb; this.calEnd(); cb2('I did not hear 5 notes. Check the ears are on, play a bit closer to the iPad, and try again.', 'err'); }
+  },
   ignore: function (ms) { this.ignoreUntil = Math.max(this.ignoreUntil, performance.now() + ms); },
   tick: function () {
     if (!this.an) return;
@@ -107,6 +137,7 @@ var Mic = {
     if (now < Math.max(this.ignoreUntil, Snd.lastEnd + 400)) { this.L.reset(); this.paint(0, null, now); return; }
     var out = this.L.analyze(this.buf, now);
     this.paint(out.rms, out.live, now);
+    if (this.cal) { this.calTick(out, now); return; }
     for (var i = 0; i < out.events.length; i++) {
       var ev = out.events[i];
       if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
@@ -122,7 +153,7 @@ var Mic = {
       $('#testNote').textContent = live ? Det.midiName(live.midi) : '--';
       $('#testFreq').textContent = live ? live.freq.toFixed(1) + ' Hz' + (Math.abs(live.cents) > 5 ? ' (' + (live.cents > 0 ? '+' : '') + Math.round(live.cents) + ' cents)' : ' (in tune)') : 'No clear note yet';
       $('#testBar').style.width = Math.min(100, Math.sqrt(rms) * 320) + '%';
-      $('#testGate').style.left = Math.min(100, Math.sqrt(gateFromSens()) * 320) + '%';
+      $('#testGate').style.left = Math.min(100, Math.sqrt(Mic.curGate()) * 320) + '%';
       $('#testLvTxt').textContent = 'Level ' + (rms * 1000).toFixed(1);
     }
   }

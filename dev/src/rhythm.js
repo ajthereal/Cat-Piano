@@ -234,7 +234,8 @@ var Rhythm = {
     this.evs.forEach(function (e) { if (!e.res && t > e.beat + MAXWIN) self.setResult(e, 'missed', 0); });
     // ---- together notes: tell the listener which two notes to look for ----
     var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= e.beat + MAXWIN && e.notes.length === 2 && t >= e.beat - 1.1) up = e; });
-    Mic.setTargets(up ? up.notes : null);
+    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= e.beat + MAXWIN && t >= e.beat - 1.1) nx1 = e; });
+    Mic.setTargets(up ? up.notes : (nx1 ? nx1.notes : null));
     this.updateCur(t); this.updateHolds(t);
     // ---- move break ----
     var mv = this.moves[this.mvPassed];

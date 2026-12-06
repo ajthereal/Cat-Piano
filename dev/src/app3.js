@@ -97,7 +97,7 @@ var Play = {
     if (st.type === 'move') { this.kb.setTarget([]); this.kb.setPos([]); Mic.setTargets(null); $('#pBoth').classList.remove('show'); this.say('Move your hand!'); return; }
     var hands = st.hand === 'B' ? ['L', 'R'] : [st.hand];
     this.kb.setPos(posList(st.pos, hands)); this.kb.setTarget(st.notes);
-    Mic.setTargets(st.notes.length === 2 ? st.notes : null);
+    Mic.setTargets(st.notes);
     $('#pBoth').classList.toggle('show', st.hand === 'B');
     this.sayPrompt();
   },

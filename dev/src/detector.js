@@ -100,8 +100,8 @@ var Det = (function () {
   }
 
   var HW = [0, 1, 0.9, 0.8, 0.7, 0.6];
-  function spectrum(buf, sr) {
-    var N = Math.min(8192, buf.length), M = 16384;
+  function spectrum(buf, sr, Nw, Mw) {
+    var N = Math.min(Nw || 8192, buf.length), M = Mw || 16384;
     var re = new Float64Array(M), im = new Float64Array(M);
     var st = buf.length - N, mean = 0, i;
     for (i = 0; i < N; i++) mean += buf[st + i];
@@ -173,6 +173,44 @@ var Det = (function () {
     return found;
   }
 
+
+  /* ---- target evidence (adaptive mode): is the expected note really sounding? ---- */
+  var PK_K = 3, TG_R = 1.15, TG_M = 0.8, TG_N = 8192;
+  function localMedian(sp, fr) {
+    var lo = Math.floor(fr * Math.pow(2, -300 / 1200) / sp.binHz), hi = Math.ceil(fr * Math.pow(2, 300 / 1200) / sp.binHz);
+    var sk0 = Math.floor(fr * Math.pow(2, -100 / 1200) / sp.binHz), sk1 = Math.ceil(fr * Math.pow(2, 100 / 1200) / sp.binHz), a = [];
+    if (lo < 1) lo = 1; if (hi >= sp.mag.length) hi = sp.mag.length - 1;
+    for (var b = lo; b <= hi; b++) if (b < sk0 || b > sk1) a.push(sp.mag[b]);
+    if (!a.length) return 0;
+    a.sort(function (x, y) { return x - y; });
+    return a[a.length >> 1];
+  }
+  // fundamental + first 3 harmonics: summed peak magnitude (+-60 cents)
+  function targetEnergy(sp, m) {
+    var f = midiToFreq(m), s = 0;
+    for (var h = 1; h <= 4; h++) { if (f * h > 6000) break; s += pk(sp, f * h, 60); }
+    return s;
+  }
+  function salience4(sp, m) {
+    var f = midiToFreq(m), s = 0;
+    for (var h = 1; h <= 4; h++) { if (f * h > 6000) break; s += pk(sp, f * h, 40); }
+    return s;
+  }
+  // {ok, s, nb, n}: >=3 of the 4 partials stand out of their local noise AND the target beats both neighbouring semitones
+  function targetEvidence(sp, m) {
+    var f = midiToFreq(m), n = 0, cnt = 0;
+    for (var h = 1; h <= 4; h++) {
+      var fr = f * h; if (fr > 6000) break; cnt++;
+      if (pk(sp, fr, 40) > PK_K * localMedian(sp, fr)) n++;
+    }
+    var s = salience4(sp, m), nb = Math.max(salience4(sp, m - 1), salience4(sp, m + 1));
+    return { ok: n >= Math.min(3, cnt) && s > 1.3 * nb, s: s, nb: nb, n: n };
+  }
+  function pctl(arr, p) {
+    var a = arr.slice().sort(function (x, y) { return x - y; });
+    return a[Math.min(a.length - 1, Math.floor(p * a.length))];
+  }
+
   /* ---- Listener: onset detection + pitch settling + dyad evaluation ---- */
   function Listener(sr, opts) {
     opts = opts || {};
@@ -180,14 +218,41 @@ var Det = (function () {
     this.gate = opts.gate || 0.006;
     this.settleMs = opts.settleMs || 100;
     this.targets = null;
+    // adaptive mode (the app): gate follows the room noise; expected single note gets a spectral onset path
+    this.adaptive = !!opts.adaptive;
+    this.factor = opts.factor || 2.8; this.loud = opts.loud === undefined ? 0.2 : opts.loud;
+    this.minGate = opts.minGate || 0.002; this.gateCal = opts.gateCal || null; this.calMode = false;
+    this.exp = null;
+    this.floorBuf = []; this.floor = 0; this.highSince = -1; this.noteHold = -1;
     this.reset();
   }
   Listener.prototype.reset = function () {
     this.valley = null; this.hfValley = null; this.prevE = 0;
     this.pending = null; this.lastClass = -1; this.quiet = 0;
     this.cand = -1; this.candN = 0; this.dy = null; this.lockUntil = -1; this.wasLocked = false;
+    this.etH = []; this.lastAccept = -1e9; this.noteHold = -1; // (noise floor survives reset on purpose)
   };
   Listener.prototype.setGate = function (g) { this.gate = g; };
+  Listener.prototype.setSens = function (factor, loud) { this.factor = factor; this.loud = loud; };
+  Listener.prototype.setCal = function (g) { this.gateCal = g || null; };
+  Listener.prototype.setCalMode = function (b) { this.calMode = !!b; };
+  Listener.prototype.setExpected = function (t) { var n = (t && t.length === 1) ? t.slice() : null; if (JSON.stringify(n) !== JSON.stringify(this.exp)) { this.exp = n; this.etH = []; } };
+  Listener.prototype.curGate = function () {
+    if (!this.adaptive) return this.gate;
+    var f = this.floor, g = Math.max(this.minGate, f * this.factor);
+    if (this.gateCal) g = Math.max(this.gateCal, f * 1.5, this.minGate);
+    if (this.calMode) g = Math.max(f * 1.4, this.minGate);
+    return g;
+  };
+  Listener.prototype.updateFloor = function (e, t, locked) {
+    var f = this.floor, n = this.floorBuf.length;
+    if (f > 0 && e > f * 1.6) { if (this.highSince < 0) this.highSince = t; } else this.highSince = -1;
+    var frozen = n >= 12 && (locked || this.pending || t < this.noteHold || (this.highSince >= 0 && t - this.highSince < 6000));
+    if (!frozen) {
+      this.floorBuf.push(e); if (this.floorBuf.length > 120) this.floorBuf.shift();
+      this.floor = n < 3 ? e : pctl(this.floorBuf, 0.1);
+    }
+  };
   Listener.prototype.setTargets = function (t) { this.targets = (t && t.length === 2) ? t.slice() : null; };
 
   // buf: Float32Array of the most recent samples (>= 4096, ideally 8192); t: ms timestamp
@@ -195,6 +260,7 @@ var Det = (function () {
     var out = { events: [], rms: 0, live: null };
     var e = rms(buf, 1024), hf = hfRms(buf, 1024), gate = this.gate;
     out.rms = e;
+    if (this.adaptive) { this.updateFloor(e, t, t < this.lockUntil); gate = this.curGate(); out.gate = gate; out.floor = this.floor; }
     if (this.valley === null) { this.valley = e; this.hfValley = hf; this.prevE = e; }
     var locked = t < this.lockUntil;
     if (this.wasLocked && !locked) { this.valley = e; this.hfValley = hf; }
@@ -209,8 +275,8 @@ var Det = (function () {
     }
     if (onset) {
       out.events.push({ type: 'attack', t: t });
-      this.pending = { t0: t };
-      this.lockUntil = t + 130;
+      this.pending = { t0: t, via: 'bb' };
+      this.lockUntil = t + 130; this.noteHold = t + 1500;
       if (this.targets) this.dy = { t0: t, next: t + 200 };
       this.cand = -1; this.candN = 0;
     } else if (!locked) {
@@ -224,6 +290,24 @@ var Det = (function () {
       if (this.quiet >= 4) { this.lastClass = -1; this.cand = -1; this.candN = 0; }
     } else this.quiet = 0;
 
+    // adaptive: target-aware onset (expected single note): sudden rise of its fundamental + 3 harmonics
+    var ent = null;
+    if (this.adaptive && this.exp && buf.length >= 4096 && !this.calMode) {
+      var sp4 = spectrum(buf, this.sr, TG_N, TG_N * 2), v = targetEnergy(sp4, this.exp[0]);
+      this.etH.push({ t: t, v: v }); if (this.etH.length > 120) this.etH.shift();
+      if (!onset && !locked && !this.pending && this.etH.length > 14 && t - this.lastAccept > 250) {
+        var vals = [], base = 1e9, k;
+        for (k = 0; k < this.etH.length; k++) { vals.push(this.etH[k].v); var dt = t - this.etH[k].t; if (dt >= 40 && dt <= 300 && this.etH[k].v < base) base = this.etH[k].v; }
+        var nfE = Math.max(pctl(vals, 0.1), 1e-6);
+        var ratio = TG_R + 0.8 * this.loud, marg = TG_M + 4 * this.loud;
+        if (base < 1e8 && v > base * ratio && (v - base) > marg * nfE) {
+          out.events.push({ type: 'tgtonset', t: t });
+          this.pending = { t0: t, via: 'tgt', pre: base };
+          this.lockUntil = t + 130; this.noteHold = t + 1500; this.cand = -1; this.candN = 0;
+        }
+      }
+      ent = v;
+    }
     var r = null;
     if (e > gate) {
       r = yin(buf.length > 4096 ? buf.subarray(buf.length - 4096) : buf, this.sr);
@@ -234,12 +318,29 @@ var Det = (function () {
 
     // settle pitch after attack
     if (this.pending && t - this.pending.t0 >= this.settleMs) {
-      var mm = r && r.clarity >= 0.9 ? Math.round(r.midiF) : -1;
-      if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
+      var quiet = this.adaptive && e < gate * 2.5, tgt = this.adaptive && this.exp ? this.exp[0] : -1;
+      if (this.adaptive && !r && (quiet || this.pending.via === 'tgt')) {
+        var ry = yin(buf.length > 4096 ? buf.subarray(buf.length - 4096) : buf, this.sr, 0.2);
+        if (ry && ry.freq >= 85 && ry.freq <= 1100) r = ry;
+      }
+      var mm = r && r.clarity >= (quiet ? 0.8 : 0.9) ? Math.round(r.midiF) : -1, acc = -1, why = 'attack';
+      if (tgt >= 0) {
+        if (mm >= 0 && mm % 12 === tgt % 12) { acc = mm; why = 'attack'; }
+        else {
+          var evd = targetEvidence(spectrum(buf, this.sr), tgt), jumpOk = this.pending.via !== 'tgt' || (ent !== null && ent > this.pending.pre * 1.3);
+          if (evd.ok && jumpOk && (mm < 0 || evd.s >= 0.7 * salience4(spectrum(buf, this.sr), mm))) { acc = tgt; why = 'target'; }
+        }
+      }
+      if (acc >= 0) {
+        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
+        out.events.push({ type: 'note', midi: acc, freq: midiToFreq(acc), clarity: r ? r.clarity : 0, t: t, t0: this.pending.t0, why: why });
+        this.lastClass = acc % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
+      } else if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
       else if (mm >= 0) {
         var m = mm;
+        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
         out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, t0: this.pending.t0, why: 'attack' });
-        this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0;
+        this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
       } else if (t - this.pending.t0 > 500) this.pending = null;
     } else if (!this.pending && !locked && r && r.clarity >= 0.92 && e > gate * 2) {
       // pitch moved to a new stable note without a fresh amplitude jump (legato)
@@ -272,7 +373,7 @@ var Det = (function () {
 
   return {
     midiToFreq: midiToFreq, freqToMidiF: freqToMidiF, midiName: midiName, pcName: pcName,
-    rms: rms, yin: yin, fft: fft, chromaPresence: chromaPresence, Listener: Listener
+    rms: rms, yin: yin, targetEvidence: targetEvidence, spectrum: spectrum, fft: fft, chromaPresence: chromaPresence, Listener: Listener
   };
 })();
 if (typeof module !== 'undefined') module.exports = Det;

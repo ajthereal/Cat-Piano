@@ -110,6 +110,88 @@ for (const na of [0.002, 0.003]) {
   const ev = run(sig).filter(e => e.type !== 'dyad');
   check('noise only (rms~' + na + ') -> no events', ev.length === 0, 'events=' + ev.length);
 }
+
+// ---------- 8. SOFT playing (adaptive listener, as the app uses it: mic gain x4, room noise, expected note known) ----------
+const GAIN = 4;
+function pinkNoise(sig, rmsAmp) { // pink-ish: sum of 3 one-pole low-passed whites + white
+  let b0 = 0, b1 = 0, b2 = 0; const tmp = new Float32Array(sig.length); let ss = 0;
+  for (let i = 0; i < sig.length; i++) { const w = rnd() * 2; b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913; const v = b0 + b1 + b2 + w * 0.1848; tmp[i] = v; ss += v * v; }
+  const k = rmsAmp / Math.sqrt(ss / sig.length); for (let i = 0; i < sig.length; i++) sig[i] += tmp[i] * k;
+}
+function speechBurst(sig, startS, durS, rmsAmp) { // syllable-modulated band-limited noise (formant-ish) ~ talking nearby
+  const n0 = Math.floor(startS * SR), n1 = Math.min(sig.length, Math.floor((startS + durS) * SR)); let l1 = 0, l2 = 0, h1 = 0; const tmp = new Float32Array(n1 - n0); let ss = 0;
+  for (let i = n0; i < n1; i++) { const w = rnd() * 2; l1 += (w - l1) * 0.25; l2 += (l1 - l2) * 0.25; const hp = l2 - h1; h1 += (l2 - h1) * 0.02; const t = (i - n0) / SR; const env = Math.max(0, Math.sin(2 * Math.PI * 3.5 * t)) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 0.9 * t)); const v = hp * env; tmp[i - n0] = v; ss += v * v; }
+  const k = rmsAmp / Math.sqrt(ss / tmp.length + 1e-12); for (let i = n0; i < n1; i++) sig[i] += tmp[i - n0] * k;
+}
+const dB = x => Math.pow(10, x / 20);
+function highpass(sig, fc) { // 2nd-order Butterworth high-pass, same as the BiquadFilter in the app's mic chain
+  const w = 2 * Math.PI * fc / SR, al = Math.sin(w) / (2 * Math.SQRT1_2), c = Math.cos(w), a0 = 1 + al;
+  const b0 = (1 + c) / 2 / a0, b1 = -(1 + c) / a0, b2 = b0, a1 = -2 * c / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < sig.length; i++) { const x = sig[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; sig[i] = y; }
+}
+let NOISE_RAW = dB(-50); // -50 dBFS room noise at the mic
+function softSig(midis, rel, lenS, noiseRaw, gapS, startS) { // each note at (rel dB) vs the existing test level, mic gain applied
+  const sig = new Float32Array(Math.floor(SR * lenS)); const a = 0.08 * dB(rel);
+  midis.forEach((m, k) => tone(sig, m, (startS || 2.5) + k * (gapS || 0), (lenS - (startS || 2.5) - k * (gapS || 0)) - 0.2, { amp: a, tau: 1.2 }));
+  pinkNoise(sig, noiseRaw === undefined ? NOISE_RAW : noiseRaw);
+  highpass(sig, 70); for (let i = 0; i < sig.length; i++) sig[i] = Math.tanh(sig[i] * GAIN);
+  return sig;
+}
+function runA(sig, o) {
+  o = o || {}; const L = new Det.Listener(SR, { adaptive: true, factor: o.factor, loud: o.loud });
+  if (o.expected) L.setExpected(o.expected);
+  const ev = [], hop = Math.round(0.025 * SR); let gmax = 0;
+  for (let i = 8192; i <= sig.length; i += hop) { const out = L.analyze(sig.subarray(i - 8192, i), i / SR * 1000); out.events.forEach(e => ev.push(e)); }
+  return ev;
+}
+const SOFT = {};
+function softSweep(rel, ndb) { let ok = 0, tot = 0; const miss = []; NOISE_RAW = dB(ndb);
+  for (let m = 43; m <= 74; m++) { tot++; const ev = runA(softSig([m], rel, 4.2), { expected: [m] }).filter(e => e.type === 'note');
+    if (ev.length === 1 && ev[0].midi % 12 === m % 12) ok++; else miss.push(Det.midiName(m)); }
+  NOISE_RAW = dB(-50); return { ok, tot, miss }; }
+// room noise -50 dBFS (as specified): -20 dB must be perfect; -30/-36 are physically at/below the noise in the note's own band, reported only
+// quiet room -56 dBFS: -30 and -36 are asserted
+for (const [ndb, rel] of [[-50, 0], [-50, -20], [-56, -20], [-56, -30], [-56, -36], [-50, -30], [-50, -36]]) {
+  const r = softSweep(rel, ndb); SOFT[ndb + 'dBnoise/' + rel + 'dB'] = r.ok + '/' + r.tot;
+  const info = r.ok + '/' + r.tot + ' miss=' + r.miss.join(',');
+  if (ndb === -50 && rel <= -30) log.push('INFO  soft ' + rel + ' dB @ noise ' + ndb + ' dBFS: ' + info);
+  else if (rel === -36) check('soft ' + rel + ' dB @ noise ' + ndb + ' dBFS: at least 30% of G2..D5 exactly once', r.ok >= 0.3 * r.tot, info);
+  else if (rel === -30) check('soft ' + rel + ' dB @ noise ' + ndb + ' dBFS: >=90% of G2..D5 exactly once', r.ok >= 0.9 * r.tot, info);
+  else check('soft ' + rel + ' dB @ noise ' + ndb + ' dBFS: all notes G2..D5 detected exactly once', r.ok === r.tot, info);
+}
+// soft notes with NO expected note: broadband path (wrong-note detection) hears notes that are above the room noise
+{ let ok = 0, tot = 0; for (let m = 43; m <= 74; m++) { tot++; const ev = runA(softSig([m], -12, 4.2)).filter(e => e.type === 'note'); if (ev.length === 1 && ev[0].midi === m) ok++; }
+  check('soft -12 dB without a target: pitch still reported (wrong-note detection)', ok >= tot * 0.8, ok + '/' + tot); }
+// repeated soft E E E
+for (const [rel, ndb] of [[-20, -50], [-20, -56], [-30, -56], [-36, -56]]) for (const gap of [0.5, 0.8]) {
+  NOISE_RAW = dB(ndb); const sig = softSig([64, 64, 64], rel, 5, NOISE_RAW, gap); NOISE_RAW = dB(-50);
+  const ev = runA(sig, { expected: [64] }), n = ev.filter(e => e.type === 'note'), a = ev.filter(e => e.type === 'attack').length;
+  const good = n.length === 3 && a === 3 && n.every(x => x.midi % 12 === 4), msg = 'attacks=' + a + ' notes=' + n.length;
+  if (n.length > 3 || a > 3) check('soft E E E ' + rel + ' dB noise ' + ndb + ' gap=' + gap + ' never double-counts', false, msg);
+  else if (gap === 0.8 && rel >= -30) check('soft E E E ' + rel + ' dB noise ' + ndb + ' gap=' + gap + ' -> 3 onsets', good, msg);
+  else log.push('INFO  soft E E E ' + rel + ' dB noise ' + ndb + ' gap=' + gap + ' -> ' + msg + ' (no double count)');
+}
+// soft melody with changing targets (E D C D E): expected follows the melody
+{ const seq = [64, 62, 60, 62, 64]; const sig = new Float32Array(SR * 7); seq.forEach((m, i) => tone(sig, m, 2.5 + i * 0.9, 1.4, { amp: 0.08 * dB(-28) })); pinkNoise(sig, NOISE_RAW); highpass(sig, 70); for (let i = 0; i < sig.length; i++) sig[i] = Math.tanh(sig[i] * GAIN);
+  const L = new Det.Listener(SR, { adaptive: true }), got = [], hop = Math.round(0.025 * SR); let k = 0; L.setExpected([seq[0]]);
+  for (let i = 8192; i <= sig.length; i += hop) { const o = L.analyze(sig.subarray(i - 8192, i), i / SR * 1000); o.events.forEach(e => { if (e.type === 'note') { got.push(e.midi); if (k < seq.length - 1) L.setExpected([seq[++k]]); } }); }
+  check('soft melody E D C D E (-28 dB), expected follows', JSON.stringify(got) === JSON.stringify(seq), got.join(',')); }
+// noise only / speech-like burst: nothing accepted, with and without an expected note
+for (const exp of [null, [64], [48]]) {
+  { const sig = new Float32Array(SR * 8); pinkNoise(sig, NOISE_RAW); highpass(sig, 70); for (let i = 0; i < sig.length; i++) sig[i] = Math.tanh(sig[i] * GAIN);
+    const ev = runA(sig, { expected: exp }).filter(e => e.type === 'note' || e.type === 'attack');
+    check('soft: room noise only (-50 dBFS), expected=' + exp + ' -> nothing', ev.length === 0, 'events=' + ev.length); }
+  for (const lvl of [-40, -30, -22]) { const sig = new Float32Array(SR * 9); pinkNoise(sig, NOISE_RAW); speechBurst(sig, 3, 1.8, dB(lvl)); speechBurst(sig, 6, 1.2, dB(lvl)); highpass(sig, 70); for (let i = 0; i < sig.length; i++) sig[i] = Math.tanh(sig[i] * GAIN);
+    const ev = runA(sig, { expected: exp }).filter(e => e.type === 'note');
+    check('soft: speech-like burst (' + lvl + ' dBFS) + room noise, expected=' + exp + ' -> no accepted notes', ev.length === 0, 'notes=' + ev.map(e => Det.midiName(e.midi)).join(',')); }
+}
+// a clearly wrong soft note must still be reported as that note (not forgiven as the target)
+{ let bad = 0; for (const [t, w] of [[64, 67], [60, 62], [72, 65], [55, 59]]) { const ev = runA(softSig([w], -12, 4.2), { expected: [t] }).filter(e => e.type === "note"); if (!(ev.length === 1 && ev[0].midi % 12 === w % 12)) bad++; }
+  check('soft wrong notes still reported as wrong (4 cases)', bad === 0, 'bad=' + bad); }
+// a soft wrong note must NOT satisfy the target
+{ let bad = 0; for (const [t, w] of [[64, 67], [64, 71], [64, 60], [60, 67], [48, 55], [72, 76]]) for (const rel of [-20, -30]) { const ev = runA(softSig([w], rel, 4.2), { expected: [t] }).filter(e => e.type === 'note'); if (ev.some(e => e.midi % 12 === t % 12)) bad++; }
+  check('soft wrong notes never accepted as the target (12 cases)', bad === 0, 'bad=' + bad); }
+log.push('SOFT summary (exactly-once, of 32): ' + JSON.stringify(SOFT));
 // timing
 { const sig = new Float32Array(8192); tone(sig, 48, 0, 0.2); const t0 = process.hrtime.bigint(); for (let i = 0; i < 20; i++) Det.yin(sig.subarray(4096), SR); const dt = Number(process.hrtime.bigint() - t0) / 1e6 / 20; log.push('yin ms/call (node) ' + dt.toFixed(2));
   const t1 = process.hrtime.bigint(); for (let i = 0; i < 10; i++) Det.chromaPresence(sig, SR, [48, 64]); log.push('chroma ms/call ' + (Number(process.hrtime.bigint() - t1) / 1e6 / 10).toFixed(2)); }

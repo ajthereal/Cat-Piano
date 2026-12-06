@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Caty Piano">
-<meta name="theme-color" content="#fff7ec"><title>Caty Piano</title>
+<meta name="theme-color" content="#fff7ec"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><title>Caty Piano</title>
 <style>:root{--cream:#fff7ec;--ink:#5b3b3b;--line:#6b4a4a;--pink:#ff5c9a;--blue:#3d9bff;--gold:#f5b800;--peach:#ffd9c2;--mint:#c9f0dd;--butter:#ffe9a6;--rose:#ffc9dc;--sky:#d3e8ff;--lav:#e4d9ff;--shadow:rgba(107,74,74,.32)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--cream);font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -595,8 +595,8 @@ var Det = (function () {
   }
 
   var HW = [0, 1, 0.9, 0.8, 0.7, 0.6];
-  function spectrum(buf, sr) {
-    var N = Math.min(8192, buf.length), M = 16384;
+  function spectrum(buf, sr, Nw, Mw) {
+    var N = Math.min(Nw || 8192, buf.length), M = Mw || 16384;
     var re = new Float64Array(M), im = new Float64Array(M);
     var st = buf.length - N, mean = 0, i;
     for (i = 0; i < N; i++) mean += buf[st + i];
@@ -668,6 +668,44 @@ var Det = (function () {
     return found;
   }
 
+
+  /* ---- target evidence (adaptive mode): is the expected note really sounding? ---- */
+  var PK_K = 3, TG_R = 1.15, TG_M = 0.8, TG_N = 8192;
+  function localMedian(sp, fr) {
+    var lo = Math.floor(fr * Math.pow(2, -300 / 1200) / sp.binHz), hi = Math.ceil(fr * Math.pow(2, 300 / 1200) / sp.binHz);
+    var sk0 = Math.floor(fr * Math.pow(2, -100 / 1200) / sp.binHz), sk1 = Math.ceil(fr * Math.pow(2, 100 / 1200) / sp.binHz), a = [];
+    if (lo < 1) lo = 1; if (hi >= sp.mag.length) hi = sp.mag.length - 1;
+    for (var b = lo; b <= hi; b++) if (b < sk0 || b > sk1) a.push(sp.mag[b]);
+    if (!a.length) return 0;
+    a.sort(function (x, y) { return x - y; });
+    return a[a.length >> 1];
+  }
+  // fundamental + first 3 harmonics: summed peak magnitude (+-60 cents)
+  function targetEnergy(sp, m) {
+    var f = midiToFreq(m), s = 0;
+    for (var h = 1; h <= 4; h++) { if (f * h > 6000) break; s += pk(sp, f * h, 60); }
+    return s;
+  }
+  function salience4(sp, m) {
+    var f = midiToFreq(m), s = 0;
+    for (var h = 1; h <= 4; h++) { if (f * h > 6000) break; s += pk(sp, f * h, 40); }
+    return s;
+  }
+  // {ok, s, nb, n}: >=3 of the 4 partials stand out of their local noise AND the target beats both neighbouring semitones
+  function targetEvidence(sp, m) {
+    var f = midiToFreq(m), n = 0, cnt = 0;
+    for (var h = 1; h <= 4; h++) {
+      var fr = f * h; if (fr > 6000) break; cnt++;
+      if (pk(sp, fr, 40) > PK_K * localMedian(sp, fr)) n++;
+    }
+    var s = salience4(sp, m), nb = Math.max(salience4(sp, m - 1), salience4(sp, m + 1));
+    return { ok: n >= Math.min(3, cnt) && s > 1.3 * nb, s: s, nb: nb, n: n };
+  }
+  function pctl(arr, p) {
+    var a = arr.slice().sort(function (x, y) { return x - y; });
+    return a[Math.min(a.length - 1, Math.floor(p * a.length))];
+  }
+
   /* ---- Listener: onset detection + pitch settling + dyad evaluation ---- */
   function Listener(sr, opts) {
     opts = opts || {};
@@ -675,14 +713,41 @@ var Det = (function () {
     this.gate = opts.gate || 0.006;
     this.settleMs = opts.settleMs || 100;
     this.targets = null;
+    // adaptive mode (the app): gate follows the room noise; expected single note gets a spectral onset path
+    this.adaptive = !!opts.adaptive;
+    this.factor = opts.factor || 2.8; this.loud = opts.loud === undefined ? 0.2 : opts.loud;
+    this.minGate = opts.minGate || 0.002; this.gateCal = opts.gateCal || null; this.calMode = false;
+    this.exp = null;
+    this.floorBuf = []; this.floor = 0; this.highSince = -1; this.noteHold = -1;
     this.reset();
   }
   Listener.prototype.reset = function () {
     this.valley = null; this.hfValley = null; this.prevE = 0;
     this.pending = null; this.lastClass = -1; this.quiet = 0;
     this.cand = -1; this.candN = 0; this.dy = null; this.lockUntil = -1; this.wasLocked = false;
+    this.etH = []; this.lastAccept = -1e9; this.noteHold = -1; // (noise floor survives reset on purpose)
   };
   Listener.prototype.setGate = function (g) { this.gate = g; };
+  Listener.prototype.setSens = function (factor, loud) { this.factor = factor; this.loud = loud; };
+  Listener.prototype.setCal = function (g) { this.gateCal = g || null; };
+  Listener.prototype.setCalMode = function (b) { this.calMode = !!b; };
+  Listener.prototype.setExpected = function (t) { var n = (t && t.length === 1) ? t.slice() : null; if (JSON.stringify(n) !== JSON.stringify(this.exp)) { this.exp = n; this.etH = []; } };
+  Listener.prototype.curGate = function () {
+    if (!this.adaptive) return this.gate;
+    var f = this.floor, g = Math.max(this.minGate, f * this.factor);
+    if (this.gateCal) g = Math.max(this.gateCal, f * 1.5, this.minGate);
+    if (this.calMode) g = Math.max(f * 1.4, this.minGate);
+    return g;
+  };
+  Listener.prototype.updateFloor = function (e, t, locked) {
+    var f = this.floor, n = this.floorBuf.length;
+    if (f > 0 && e > f * 1.6) { if (this.highSince < 0) this.highSince = t; } else this.highSince = -1;
+    var frozen = n >= 12 && (locked || this.pending || t < this.noteHold || (this.highSince >= 0 && t - this.highSince < 6000));
+    if (!frozen) {
+      this.floorBuf.push(e); if (this.floorBuf.length > 120) this.floorBuf.shift();
+      this.floor = n < 3 ? e : pctl(this.floorBuf, 0.1);
+    }
+  };
   Listener.prototype.setTargets = function (t) { this.targets = (t && t.length === 2) ? t.slice() : null; };
 
   // buf: Float32Array of the most recent samples (>= 4096, ideally 8192); t: ms timestamp
@@ -690,6 +755,7 @@ var Det = (function () {
     var out = { events: [], rms: 0, live: null };
     var e = rms(buf, 1024), hf = hfRms(buf, 1024), gate = this.gate;
     out.rms = e;
+    if (this.adaptive) { this.updateFloor(e, t, t < this.lockUntil); gate = this.curGate(); out.gate = gate; out.floor = this.floor; }
     if (this.valley === null) { this.valley = e; this.hfValley = hf; this.prevE = e; }
     var locked = t < this.lockUntil;
     if (this.wasLocked && !locked) { this.valley = e; this.hfValley = hf; }
@@ -704,8 +770,8 @@ var Det = (function () {
     }
     if (onset) {
       out.events.push({ type: 'attack', t: t });
-      this.pending = { t0: t };
-      this.lockUntil = t + 130;
+      this.pending = { t0: t, via: 'bb' };
+      this.lockUntil = t + 130; this.noteHold = t + 1500;
       if (this.targets) this.dy = { t0: t, next: t + 200 };
       this.cand = -1; this.candN = 0;
     } else if (!locked) {
@@ -719,6 +785,24 @@ var Det = (function () {
       if (this.quiet >= 4) { this.lastClass = -1; this.cand = -1; this.candN = 0; }
     } else this.quiet = 0;
 
+    // adaptive: target-aware onset (expected single note): sudden rise of its fundamental + 3 harmonics
+    var ent = null;
+    if (this.adaptive && this.exp && buf.length >= 4096 && !this.calMode) {
+      var sp4 = spectrum(buf, this.sr, TG_N, TG_N * 2), v = targetEnergy(sp4, this.exp[0]);
+      this.etH.push({ t: t, v: v }); if (this.etH.length > 120) this.etH.shift();
+      if (!onset && !locked && !this.pending && this.etH.length > 14 && t - this.lastAccept > 250) {
+        var vals = [], base = 1e9, k;
+        for (k = 0; k < this.etH.length; k++) { vals.push(this.etH[k].v); var dt = t - this.etH[k].t; if (dt >= 40 && dt <= 300 && this.etH[k].v < base) base = this.etH[k].v; }
+        var nfE = Math.max(pctl(vals, 0.1), 1e-6);
+        var ratio = TG_R + 0.8 * this.loud, marg = TG_M + 4 * this.loud;
+        if (base < 1e8 && v > base * ratio && (v - base) > marg * nfE) {
+          out.events.push({ type: 'tgtonset', t: t });
+          this.pending = { t0: t, via: 'tgt', pre: base };
+          this.lockUntil = t + 130; this.noteHold = t + 1500; this.cand = -1; this.candN = 0;
+        }
+      }
+      ent = v;
+    }
     var r = null;
     if (e > gate) {
       r = yin(buf.length > 4096 ? buf.subarray(buf.length - 4096) : buf, this.sr);
@@ -729,12 +813,29 @@ var Det = (function () {
 
     // settle pitch after attack
     if (this.pending && t - this.pending.t0 >= this.settleMs) {
-      var mm = r && r.clarity >= 0.9 ? Math.round(r.midiF) : -1;
-      if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
+      var quiet = this.adaptive && e < gate * 2.5, tgt = this.adaptive && this.exp ? this.exp[0] : -1;
+      if (this.adaptive && !r && (quiet || this.pending.via === 'tgt')) {
+        var ry = yin(buf.length > 4096 ? buf.subarray(buf.length - 4096) : buf, this.sr, 0.2);
+        if (ry && ry.freq >= 85 && ry.freq <= 1100) r = ry;
+      }
+      var mm = r && r.clarity >= (quiet ? 0.8 : 0.9) ? Math.round(r.midiF) : -1, acc = -1, why = 'attack';
+      if (tgt >= 0) {
+        if (mm >= 0 && mm % 12 === tgt % 12) { acc = mm; why = 'attack'; }
+        else {
+          var evd = targetEvidence(spectrum(buf, this.sr), tgt), jumpOk = this.pending.via !== 'tgt' || (ent !== null && ent > this.pending.pre * 1.3);
+          if (evd.ok && jumpOk && (mm < 0 || evd.s >= 0.7 * salience4(spectrum(buf, this.sr), mm))) { acc = tgt; why = 'target'; }
+        }
+      }
+      if (acc >= 0) {
+        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
+        out.events.push({ type: 'note', midi: acc, freq: midiToFreq(acc), clarity: r ? r.clarity : 0, t: t, t0: this.pending.t0, why: why });
+        this.lastClass = acc % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
+      } else if (mm >= 0 && this.pending.last !== mm) { this.pending.last = mm; }
       else if (mm >= 0) {
         var m = mm;
+        if (this.pending.via === 'tgt') out.events.push({ type: 'attack', t: this.pending.t0 });
         out.events.push({ type: 'note', midi: m, freq: r.freq, clarity: r.clarity, t: t, t0: this.pending.t0, why: 'attack' });
-        this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0;
+        this.lastClass = m % 12; this.pending = null; this.cand = -1; this.candN = 0; this.lastAccept = t;
       } else if (t - this.pending.t0 > 500) this.pending = null;
     } else if (!this.pending && !locked && r && r.clarity >= 0.92 && e > gate * 2) {
       // pitch moved to a new stable note without a fresh amplitude jump (legato)
@@ -767,7 +868,7 @@ var Det = (function () {
 
   return {
     midiToFreq: midiToFreq, freqToMidiF: freqToMidiF, midiName: midiName, pcName: pcName,
-    rms: rms, yin: yin, fft: fft, chromaPresence: chromaPresence, Listener: Listener
+    rms: rms, yin: yin, targetEvidence: targetEvidence, spectrum: spectrum, fft: fft, chromaPresence: chromaPresence, Listener: Listener
   };
 })();
 
@@ -1440,7 +1541,7 @@ App.toast = function (msg, ms) {
 /* ---- storage (never throws) ---- */
 var Store = {
   ok: true, key: 'catyPiano.v1',
-  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, feed: { pos: 'C', hand: 'R' } },
+  d: { stars: {}, stars2: {}, speed: {}, world: 1, lat: 90, click: false, cats: ['caty'], names: false, strict: false, sens: 5, sens2: 3, gateCal: null, feed: { pos: 'C', hand: 'R' } },
   load: function () {
     try { var s = localStorage.getItem(this.key); if (s) { var o = JSON.parse(s); for (var k in o) this.d[k] = o[k]; } } catch (e) { this.ok = false; }
   },
@@ -1453,7 +1554,9 @@ function unlockNext() {
   for (var i = 0; i < CATS.length; i++) if (Store.d.cats.indexOf(CATS[i].id) < 0) { Store.d.cats.push(CATS[i].id); Store.save(); return CATS[i]; }
   return null;
 }
-function gateFromSens(s) { s = s || Store.d.sens; return 0.04 * Math.pow(0.5, (s - 1) * 0.7); }
+/* sensitivity slider 1..10 = "Soft piano" .. "Loud room": 1 listens closest to the room noise, 10 needs a clearer jump */
+function sensFactor(v) { v = v || Store.d.sens2 || 3; return 1.8 * Math.pow(1.25, v - 1); }
+function sensLoud(v) { v = v || Store.d.sens2 || 3; return (v - 1) / 9; }
 function matchNote(m, t) { return Store.d.strict ? m === t : (m % 12) === (t % 12); }
 
 /* ---- wake lock ---- */
@@ -1465,7 +1568,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 /* ---- microphone engine ---- */
 var Mic = {
   state: 'off', msg: '', ctx: null, stream: null, an: null, buf: null, L: null, timer: null, ignoreUntil: 0,
-  level: 0, live: null, lastUI: 0, targets: null,
+  level: 0, live: null, lastUI: 0, targets: null, targets1: null, GAIN: 4, nodes: null, cal: null,
   setState: function (st, msg) { this.state = st; this.msg = msg || ''; this.render(); },
   render: function () {
     var txt = { off: 'Ears are off. Tap to turn on', ask: 'Tap Allow when Safari asks', on: 'Caty is listening', err: this.msg }[this.state];
@@ -1494,10 +1597,15 @@ var Mic = {
         self.stream = stream;
         var src = c.createMediaStreamSource(stream);
         self.an = c.createAnalyser(); self.an.fftSize = 8192; self.an.smoothingTimeConstant = 0;
-        src.connect(self.an);
+        // mic chain: low-cut (rumble) -> gain x4 (soft notes) -> limiter (loud notes) -> analyser
+        var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70; hp.Q.value = 0.707;
+        var gn = c.createGain(); gn.gain.value = self.GAIN;
+        var lim = c.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.12;
+        src.connect(hp); hp.connect(gn); gn.connect(lim); lim.connect(self.an);
+        self.nodes = [src, hp, gn, lim];
         self.buf = new Float32Array(self.an.fftSize);
-        self.L = new Det.Listener(c.sampleRate, { gate: gateFromSens() });
-        self.L.setTargets(self.targets);
+        self.L = new Det.Listener(c.sampleRate, { adaptive: true, factor: sensFactor(), loud: sensLoud(), gateCal: Store.d.gateCal });
+        self.L.setTargets(self.targets); self.L.setExpected(self.targets1);
         stream.getTracks().forEach(function (t) { t.onended = function () { self.fail('The microphone stopped. Tap here to turn the ears on again.'); }; });
         try { c.resume(); } catch (e) {}
         clearInterval(self.timer); self.timer = setInterval(function () { self.tick(); }, 25);
@@ -1516,11 +1624,34 @@ var Mic = {
   stop: function (keepErr) {
     clearInterval(this.timer); this.timer = null;
     try { if (this.stream) this.stream.getTracks().forEach(function (t) { t.onended = null; t.stop(); }); } catch (e) {}
-    this.stream = null; this.an = null; this.L = null;
+    this.stream = null; this.an = null; this.L = null; this.nodes = null; this.cal = null;
     if (!keepErr) this.setState('off');
   },
-  setTargets: function (t) { this.targets = t && t.length === 2 ? t.slice() : null; if (this.L) this.L.setTargets(this.targets); },
-  setGate: function () { if (this.L) this.L.setGate(gateFromSens()); },
+  /* t: the note(s) the app expects next. Pairs use the two-note check; a single note also gets the soft-note (target-aware) listener */
+  setTargets: function (t) {
+    this.targets = t && t.length === 2 ? t.slice() : null; this.targets1 = t && t.length === 1 ? t.slice() : null;
+    if (this.L) { this.L.setTargets(this.targets); if (!this.cal) this.L.setExpected(this.targets1); }
+  },
+  setGate: function () { if (this.L) { this.L.setSens(sensFactor(), sensLoud()); this.L.setCal(Store.d.gateCal); } },
+  curGate: function () { return this.L ? this.L.curGate() : 0.02; },
+  /* "Softest note check": hear 5 soft attacks, set the gate just below the quietest one, save it */
+  calStart: function (cb) {
+    if (this.state !== 'on' || !this.L) { cb('The ears are off. Tap "Turn on ears" first, then try again.', 'err'); return; }
+    this.cal = { cb: cb, peaks: [], cur: null, until: performance.now() + 45000 };
+    this.L.setCalMode(true); this.L.setExpected(null); cb('Play your softest note 5 times. Heard 0 of 5', '');
+  },
+  calEnd: function () { if (this.L) { this.L.setCalMode(false); this.L.setExpected(this.targets1); } this.cal = null; },
+  calTick: function (out, now) {
+    var c = this.cal; if (!c) return;
+    if (c.cur) { if (out.rms > c.cur.max) c.cur.max = out.rms; if (now - c.cur.t > 260) { c.peaks.push(c.cur.max); c.cur = null; c.cb('Play your softest note 5 times. Heard ' + c.peaks.length + ' of 5', ''); } }
+    for (var i = 0; i < out.events.length; i++) if (out.events[i].type === 'attack' && !c.cur && c.peaks.length < 5) c.cur = { t: now, max: out.rms };
+    if (c.peaks.length >= 5) {
+      var floor = this.L.floor, mn = Math.min.apply(null, c.peaks), g = Math.max(mn * 0.75, floor * 1.5), cb = c.cb;
+      this.calEnd();
+      if (mn < floor * 1.6) { Store.d.gateCal = g; Store.save(); this.L.setCal(g); cb('Saved, but those notes were very close to the room noise. For soft notes, play a little closer to the iPad or turn off fans and TV.', 'warn'); }
+      else { Store.d.gateCal = g; Store.save(); this.L.setCal(g); cb('Done. Soft notes like these will be heard now (saved).', 'ok'); }
+    } else if (now > c.until) { var cb2 = c.cb; this.calEnd(); cb2('I did not hear 5 notes. Check the ears are on, play a bit closer to the iPad, and try again.', 'err'); }
+  },
   ignore: function (ms) { this.ignoreUntil = Math.max(this.ignoreUntil, performance.now() + ms); },
   tick: function () {
     if (!this.an) return;
@@ -1530,6 +1661,7 @@ var Mic = {
     if (now < Math.max(this.ignoreUntil, Snd.lastEnd + 400)) { this.L.reset(); this.paint(0, null, now); return; }
     var out = this.L.analyze(this.buf, now);
     this.paint(out.rms, out.live, now);
+    if (this.cal) { this.calTick(out, now); return; }
     for (var i = 0; i < out.events.length; i++) {
       var ev = out.events[i];
       if (ev.type === 'note') { App.keyFlash(ev.midi); App.notes([ev.midi], 'mic', ev.t0, ev.clarity); }
@@ -1545,7 +1677,7 @@ var Mic = {
       $('#testNote').textContent = live ? Det.midiName(live.midi) : '--';
       $('#testFreq').textContent = live ? live.freq.toFixed(1) + ' Hz' + (Math.abs(live.cents) > 5 ? ' (' + (live.cents > 0 ? '+' : '') + Math.round(live.cents) + ' cents)' : ' (in tune)') : 'No clear note yet';
       $('#testBar').style.width = Math.min(100, Math.sqrt(rms) * 320) + '%';
-      $('#testGate').style.left = Math.min(100, Math.sqrt(gateFromSens()) * 320) + '%';
+      $('#testGate').style.left = Math.min(100, Math.sqrt(Mic.curGate()) * 320) + '%';
       $('#testLvTxt').textContent = 'Level ' + (rms * 1000).toFixed(1);
     }
   }
@@ -1963,7 +2095,8 @@ var Settings = {
       '<div class="row"><div>Timing delay<small id="latTxt">' + (d.lat === undefined ? 90 : d.lat) + ' ms: how long the iPad takes to hear a note (for Play in time)</small></div><input type="range" id="lat" min="0" max="250" step="5" value="' + (d.lat === undefined ? 90 : d.lat) + '"></div>' +
       '<div class="row"><div>Auto-tune timing<small>Play any key on 8 beats and the delay sets itself</small></div><button class="btn sky" id="tuneOpen">Auto-tune</button></div>' +
       '<div class="row"><div>Click sound<small>A soft tick on every beat. Off by default because the mic could hear it</small></div><div class="tog' + (d.click ? ' on' : '') + '" data-tog="click" role="switch"></div></div>' +
-      '<div class="row"><div>Mic sensitivity<small>Higher hears softer notes</small></div><input type="range" id="sens" min="1" max="10" step="1" value="' + d.sens + '"></div>' +
+      '<div class="row"><div>Mic sensitivity<small>Soft piano ↔ Loud room</small></div><input type="range" id="sens" min="1" max="10" step="1" value="' + (d.sens2 || 3) + '"></div>' +
+      '<div class="row" style="min-height:56px"><div>Softest note check<small id="calMsg">' + (d.gateCal ? 'Saved. Moving the slider above switches it off.' : 'Play your softest note 5 times') + '</small></div><button class="btn sky" id="calBtn">Play your softest note 5 times</button></div>' +
       '<div><div class="row" style="min-height:56px"><div>Test the mic<small id="testState"></small></div><button class="btn mint" id="testBtn" data-act="mic">' + ICON.mic + 'Turn on ears</button></div>' +
       '<div class="testbox" id="testLive"><div class="big" id="testNote">--</div><div class="lv"><div style="font-weight:800;font-size:20px" id="testFreq">Play a key on the piano</div><div class="lvbar" style="margin-top:8px"><i id="testBar"></i><b id="testGate"></b></div><div style="font-size:14px;margin-top:4px;opacity:.75"><span id="testLvTxt"></span> (red line = quietest sound it will hear)</div></div></div></div>' +
       '<div id="storeNote" style="font-size:16px;font-weight:700;color:#9c2222;display:' + (Store.ok ? 'none' : 'block') + '">Progress cannot be saved in this browser.</div>' +
@@ -1973,7 +2106,12 @@ var Settings = {
     $$('.tog', ov).forEach(function (t) { t.addEventListener('click', function () { var k = t.getAttribute('data-tog'); Store.d[k] = !Store.d[k]; Store.save(); t.classList.toggle('on', Store.d[k]); App.applyPrefs(); }); });
     $('#lat').addEventListener('input', function (e) { Store.d.lat = +e.target.value; Store.save(); $('#latTxt').textContent = Store.d.lat + ' ms: how long the iPad takes to hear a note (for Play in time)'; });
     $('#tuneOpen').addEventListener('click', function () { Tune.open(); });
-    $('#sens').addEventListener('input', function (e) { Store.d.sens = +e.target.value; Store.save(); Mic.setGate(); });
+    $('#sens').addEventListener('input', function (e) { Store.d.sens2 = +e.target.value; Store.d.gateCal = null; Store.save(); Mic.setGate(); var m = $('#calMsg'); if (m) m.textContent = 'Play your softest note 5 times'; });
+    $('#calBtn').addEventListener('click', function () {
+      var m = $('#calMsg'), b = $('#calBtn');
+      Mic.calStart(function (msg, kind) { if (m) { m.textContent = msg; m.style.color = kind === 'err' ? '#9c2222' : ''; } if (b) b.disabled = Mic.cal ? true : false; });
+      if (b && Mic.cal) b.disabled = true;
+    });
     $('#setDone').addEventListener('click', function () { Settings.close(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#resetRow').innerHTML = '<div style="flex:1">Really erase all stars and stickers?</div><button class="btn pink" id="resetYes">Yes, erase</button><button class="btn mint" id="resetNo">Keep it</button>';
@@ -1986,7 +2124,7 @@ var Settings = {
     s.textContent = Mic.state === 'on' ? 'Ears are on. Play a note!' : (Mic.state === 'err' ? Mic.msg : (Mic.state === 'ask' ? 'Tap Allow when Safari asks' : 'Ears are off'));
     $('#testBtn').style.display = Mic.state === 'on' ? 'none' : '';
   },
-  close: function () { $('#ovSet').classList.remove('show'); $('#ovSet').innerHTML = ''; }
+  close: function () { Mic.calEnd(); $('#ovSet').classList.remove('show'); $('#ovSet').innerHTML = ''; }
 };
 App.applyPrefs = function () { if (Play.kb) Play.kb.setNames(Store.d.names); if (Play.staff) Play.staff.setNames(Store.d.names); if (Feed.kb) Feed.kb.setNames(Store.d.names); if (Choir.kb) Choir.kb.setNames(true); };
 
@@ -2226,7 +2364,8 @@ var Rhythm = {
     this.evs.forEach(function (e) { if (!e.res && t > e.beat + MAXWIN) self.setResult(e, 'missed', 0); });
     // ---- together notes: tell the listener which two notes to look for ----
     var up = null; this.evs.forEach(function (e) { if (!up && !e.res && t <= e.beat + MAXWIN && e.notes.length === 2 && t >= e.beat - 1.1) up = e; });
-    Mic.setTargets(up ? up.notes : null);
+    var nx1 = null; this.evs.forEach(function (e) { if (!nx1 && !e.res && t <= e.beat + MAXWIN && t >= e.beat - 1.1) nx1 = e; });
+    Mic.setTargets(up ? up.notes : (nx1 ? nx1.notes : null));
     this.updateCur(t); this.updateHolds(t);
     // ---- move break ----
     var mv = this.moves[this.mvPassed];
@@ -2539,7 +2678,7 @@ var Play = {
     if (st.type === 'move') { this.kb.setTarget([]); this.kb.setPos([]); Mic.setTargets(null); $('#pBoth').classList.remove('show'); this.say('Move your hand!'); return; }
     var hands = st.hand === 'B' ? ['L', 'R'] : [st.hand];
     this.kb.setPos(posList(st.pos, hands)); this.kb.setTarget(st.notes);
-    Mic.setTargets(st.notes.length === 2 ? st.notes : null);
+    Mic.setTargets(st.notes);
     $('#pBoth').classList.toggle('show', st.hand === 'B');
     this.sayPrompt();
   },

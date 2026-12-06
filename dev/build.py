@@ -9,7 +9,7 @@ html='''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Caty Piano">
-<meta name="theme-color" content="#fff7ec"><title>Caty Piano</title>
+<meta name="theme-color" content="#fff7ec"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><title>Caty Piano</title>
 <style>'''+r('style.css')+r('style2.css')+'''</style></head><body>'''+paws+'''
 <div id="app"></div><div class="ov" id="ovMove"></div><div class="ov" id="ovSet"></div><div class="ov" id="ovEnd"></div><div class="ov" id="ovPick"></div><div class="toast" id="toast"></div>
 <script>

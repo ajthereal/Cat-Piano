@@ -307,7 +307,8 @@ var Settings = {
       '<div class="row"><div>Timing delay<small id="latTxt">' + (d.lat === undefined ? 90 : d.lat) + ' ms: how long the iPad takes to hear a note (for Play in time)</small></div><input type="range" id="lat" min="0" max="250" step="5" value="' + (d.lat === undefined ? 90 : d.lat) + '"></div>' +
       '<div class="row"><div>Auto-tune timing<small>Play any key on 8 beats and the delay sets itself</small></div><button class="btn sky" id="tuneOpen">Auto-tune</button></div>' +
       '<div class="row"><div>Click sound<small>A soft tick on every beat. Off by default because the mic could hear it</small></div><div class="tog' + (d.click ? ' on' : '') + '" data-tog="click" role="switch"></div></div>' +
-      '<div class="row"><div>Mic sensitivity<small>Higher hears softer notes</small></div><input type="range" id="sens" min="1" max="10" step="1" value="' + d.sens + '"></div>' +
+      '<div class="row"><div>Mic sensitivity<small>Soft piano ↔ Loud room</small></div><input type="range" id="sens" min="1" max="10" step="1" value="' + (d.sens2 || 3) + '"></div>' +
+      '<div class="row" style="min-height:56px"><div>Softest note check<small id="calMsg">' + (d.gateCal ? 'Saved. Moving the slider above switches it off.' : 'Play your softest note 5 times') + '</small></div><button class="btn sky" id="calBtn">Play your softest note 5 times</button></div>' +
       '<div><div class="row" style="min-height:56px"><div>Test the mic<small id="testState"></small></div><button class="btn mint" id="testBtn" data-act="mic">' + ICON.mic + 'Turn on ears</button></div>' +
       '<div class="testbox" id="testLive"><div class="big" id="testNote">--</div><div class="lv"><div style="font-weight:800;font-size:20px" id="testFreq">Play a key on the piano</div><div class="lvbar" style="margin-top:8px"><i id="testBar"></i><b id="testGate"></b></div><div style="font-size:14px;margin-top:4px;opacity:.75"><span id="testLvTxt"></span> (red line = quietest sound it will hear)</div></div></div></div>' +
       '<div id="storeNote" style="font-size:16px;font-weight:700;color:#9c2222;display:' + (Store.ok ? 'none' : 'block') + '">Progress cannot be saved in this browser.</div>' +
@@ -317,7 +318,12 @@ var Settings = {
     $$('.tog', ov).forEach(function (t) { t.addEventListener('click', function () { var k = t.getAttribute('data-tog'); Store.d[k] = !Store.d[k]; Store.save(); t.classList.toggle('on', Store.d[k]); App.applyPrefs(); }); });
     $('#lat').addEventListener('input', function (e) { Store.d.lat = +e.target.value; Store.save(); $('#latTxt').textContent = Store.d.lat + ' ms: how long the iPad takes to hear a note (for Play in time)'; });
     $('#tuneOpen').addEventListener('click', function () { Tune.open(); });
-    $('#sens').addEventListener('input', function (e) { Store.d.sens = +e.target.value; Store.save(); Mic.setGate(); });
+    $('#sens').addEventListener('input', function (e) { Store.d.sens2 = +e.target.value; Store.d.gateCal = null; Store.save(); Mic.setGate(); var m = $('#calMsg'); if (m) m.textContent = 'Play your softest note 5 times'; });
+    $('#calBtn').addEventListener('click', function () {
+      var m = $('#calMsg'), b = $('#calBtn');
+      Mic.calStart(function (msg, kind) { if (m) { m.textContent = msg; m.style.color = kind === 'err' ? '#9c2222' : ''; } if (b) b.disabled = Mic.cal ? true : false; });
+      if (b && Mic.cal) b.disabled = true;
+    });
     $('#setDone').addEventListener('click', function () { Settings.close(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#resetRow').innerHTML = '<div style="flex:1">Really erase all stars and stickers?</div><button class="btn pink" id="resetYes">Yes, erase</button><button class="btn mint" id="resetNo">Keep it</button>';
@@ -330,6 +336,6 @@ var Settings = {
     s.textContent = Mic.state === 'on' ? 'Ears are on. Play a note!' : (Mic.state === 'err' ? Mic.msg : (Mic.state === 'ask' ? 'Tap Allow when Safari asks' : 'Ears are off'));
     $('#testBtn').style.display = Mic.state === 'on' ? 'none' : '';
   },
-  close: function () { $('#ovSet').classList.remove('show'); $('#ovSet').innerHTML = ''; }
+  close: function () { Mic.calEnd(); $('#ovSet').classList.remove('show'); $('#ovSet').innerHTML = ''; }
 };
 App.applyPrefs = function () { if (Play.kb) Play.kb.setNames(Store.d.names); if (Play.staff) Play.staff.setNames(Store.d.names); if (Feed.kb) Feed.kb.setNames(Store.d.names); if (Choir.kb) Choir.kb.setNames(true); };
